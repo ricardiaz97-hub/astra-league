@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ASTRA Design Language</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
+<style>
+  :root{
+    --a-ink:#14110f;--a-night:#241433;--a-paper:#f6e7cf;--a-sun:#ff6b1a;--a-flare:#ffb627;--a-ember:#d9341e;--a-sky:#22d3ee;
+    --a-skew:-12deg;--a-line:3px;--a-drop:6px 6px 0 var(--a-ink);
+    --a-display:'Bangers',Impact,system-ui;--a-ui:'Barlow Condensed',system-ui,sans-serif;--hc:var(--a-sun);
+  }
+  @page{size:11in 8.5in;margin:0}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0;background:var(--a-night)}
+  body{font:500 15px/1.4 var(--a-ui);color:var(--a-paper)}
+  .page{position:relative;width:11in;height:8.5in;overflow:hidden;padding:.55in .7in;page-break-after:always;background:var(--a-night)}
+  .page.paper{background:var(--a-paper);color:var(--a-ink)}
+  .burst{position:absolute;inset:-60%;background:repeating-conic-gradient(var(--a-sun) 0 7deg,var(--a-flare) 7deg 14deg)}
+  .burst::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,transparent 5%,var(--a-night) 34%)}
+  .slab{position:absolute;inset:0;background:var(--a-ink);clip-path:polygon(0 0,40% 0,28% 100%,0 100%)}
+  .dots{position:absolute;inset:0;background:radial-gradient(var(--a-ink) 28%,transparent 32%) 0 0/12px 12px;-webkit-mask:linear-gradient(115deg,transparent 50%,#000 98%);opacity:.6}
+  .z{position:relative}
+  .kicker{font:800 13px var(--a-ui);letter-spacing:.22em;text-transform:uppercase;color:var(--a-flare)}
+  .paper .kicker{color:var(--a-ember)}
+  h1,h2{font-family:var(--a-display);font-weight:400;letter-spacing:.03em;margin:0;transform:skewX(var(--a-skew));transform-origin:left}
+  h2{font-size:58px;line-height:1;color:var(--a-paper);-webkit-text-stroke:2px var(--a-ink);paint-order:stroke fill;text-shadow:5px 5px 0 var(--a-ink);margin:4px 0 18px}
+  .paper h2{color:var(--a-sun)}
+  p{margin:0 0 8px;max-width:62ch}
+  .lead{font-size:19px;font-weight:600}
+  .num{position:absolute;right:.7in;bottom:.4in;font:400 22px var(--a-display);opacity:.5}
+  code{font:600 13px Consolas,monospace;background:#0003;padding:1px 5px;border-radius:3px}
+  .paper code{background:#14110f14}
+  .cols{display:grid;gap:22px}
+  /* components (same rules as arena/index.html) */
+  .a-btn{position:relative;overflow:hidden;display:inline-block;font:400 34px/1 var(--a-display);letter-spacing:.05em;color:var(--a-ink);background:var(--a-paper);border:var(--a-line) solid var(--a-ink);padding:.3em 1.3em .24em;transform:skewX(var(--a-skew));box-shadow:var(--a-drop)}
+  .a-btn::after{content:'';position:absolute;inset:0 0 0 50%;background:radial-gradient(var(--a-ink) 30%,transparent 34%) 0 0/9px 9px;opacity:.28;-webkit-mask:linear-gradient(90deg,transparent,#000)}
+  .a-btn.sun{background:var(--a-sun)}.a-btn.sky{background:var(--a-sky)}
+  .a-btn.ink{background:var(--a-ink);color:var(--a-paper);border-color:var(--a-paper);box-shadow:6px 6px 0 var(--a-sun)}
+  .a-btn.hover{transform:skewX(var(--a-skew)) translateX(-10px);box-shadow:10px 10px 0 var(--a-ink)}
+  .a-btn.press{transform:skewX(var(--a-skew)) translate(3px,3px);box-shadow:2px 2px 0 var(--a-ink)}
+  .a-face{position:relative;display:inline-block;width:var(--fs,96px);height:var(--fs,96px);border:var(--a-line) solid var(--a-ink);background:var(--hc);transform:skewX(var(--a-skew));box-shadow:4px 4px 0 var(--a-ink);overflow:hidden;vertical-align:top}
+  .a-face img{display:block;width:120%;height:100%;margin-left:-10%;object-fit:cover;transform:skewX(12deg)}
+  .a-face b{display:grid;place-items:center;height:100%;font:400 54px/1 var(--a-display);color:var(--a-ink);transform:skewX(12deg)}
+  .a-face span{position:absolute;left:0;right:0;bottom:0;background:var(--a-ink);color:var(--a-paper);font:700 12px var(--a-ui);letter-spacing:.1em;text-transform:uppercase;text-align:center;padding:2px 0}
+  .a-face.on{border-color:var(--a-paper);box-shadow:0 0 0 3px var(--a-ink),7px 7px 0 var(--a-sun);transform:skewX(var(--a-skew)) translateY(-6px)}
+  .a-card{background:var(--a-ink);color:var(--a-paper);border:var(--a-line) solid var(--a-paper);box-shadow:8px 8px 0 var(--a-sun);padding:18px 22px;transform:skewX(-4deg)}
+  .a-cls{font:400 30px/1 var(--a-display);letter-spacing:.05em;color:var(--hc);margin-bottom:10px}
+  .a-bar{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;margin:8px 0;font:700 13px var(--a-ui);letter-spacing:.12em}
+  .a-bar i{position:relative;display:block;height:12px;background:#ffffff1c;transform:skewX(-20deg)}
+  .a-bar i::before{content:'';position:absolute;inset:0;width:var(--v);background:linear-gradient(90deg,var(--hc),var(--a-flare))}
+  .a-abil{display:flex;align-items:center;gap:10px;margin-top:8px;font:700 17px var(--a-ui);text-transform:uppercase}
+  .a-abil i{display:grid;place-items:center;width:34px;height:34px;font:400 22px/1 var(--a-display);font-style:normal;background:var(--a-sky);color:var(--a-ink);border:2px solid var(--a-paper);transform:skewX(var(--a-skew))}
+  .a-abil.x i{background:var(--a-sun)}
+  kbd{display:inline-block;min-width:70px;text-align:center;font:400 20px var(--a-display);letter-spacing:.05em;background:var(--a-paper);color:var(--a-ink);padding:3px 8px;box-shadow:3px 3px 0 var(--a-sun);transform:skewX(var(--a-skew))}
+  .lab{font:800 11px var(--a-ui);letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-top:10px}
+  /* page bits */
+  .sw{height:120px;border:var(--a-line) solid var(--a-ink);box-shadow:var(--a-drop);transform:skewX(var(--a-skew));margin-bottom:12px}
+  .sw+b{font:400 24px var(--a-display);letter-spacing:.04em;display:block}
+  .meta{font:600 13px var(--a-ui);opacity:.8}
+  .ratio{display:flex;height:38px;border:var(--a-line) solid var(--a-ink);transform:skewX(var(--a-skew));box-shadow:var(--a-drop);margin-top:26px}
+  .ratio div{display:grid;place-items:center;font:800 12px var(--a-ui);letter-spacing:.12em}
+  .rule{border-left:6px solid var(--a-sun);padding:2px 0 2px 14px;margin:0 0 14px}
+  .rule b{font:400 26px/1.05 var(--a-display);letter-spacing:.04em;display:block}
+  .do,.dont{font:700 14px var(--a-ui);padding:8px 12px;margin:6px 0;transform:skewX(-4deg)}
+  .do{background:#22d3ee22;border-left:5px solid var(--a-sky)}.dont{background:#d9341e22;border-left:5px solid var(--a-ember)}
+  .wf{position:relative;aspect-ratio:16/9;background:var(--a-night);border:var(--a-line) solid var(--a-paper);box-shadow:8px 8px 0 var(--a-sun);overflow:hidden}
+  .wf .sun{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(var(--a-flare),var(--a-sun) 40%,transparent 70%)}
+  .wf .box{position:absolute;display:grid;place-items:center;font:800 10px var(--a-ui);letter-spacing:.12em;color:var(--a-paper);border:1.5px dashed #f6e7cf99;text-align:center}
+  .wf .hero{border-style:solid;border-color:var(--a-paper);background:#f6e7cf22}
+  .wf .btn{height:11%;background:var(--a-paper);color:var(--a-ink);border:2px solid var(--a-ink);transform:skewX(-12deg);box-shadow:3px 3px 0 var(--a-ink)}
+  .wf .sunb{background:var(--a-sun)}.wf .skyb{background:var(--a-sky)}
+  .wf .card{background:var(--a-ink);border:2px solid var(--a-paper);box-shadow:3px 3px 0 var(--a-sun)}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{text-align:left;padding:6px 10px;border-bottom:1px solid #14110f22}
+  th{font:800 11px var(--a-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--a-ember)}
+  .curve{width:100%;height:150px}
+</style>
+</head>
+<body>
+
+<!-- 1 cover -->
+<section class="page">
+  <div class="burst" style="transform:translateX(18%)"></div><div class="slab"></div><div class="dots"></div>
+  <div class="z" style="margin-top:1.1in">
+    <div class="kicker">SUNBURNT UI design language, v1, 2026-11-26</div>
+    <h1 style="font-size:210px;line-height:.85;color:var(--a-paper);-webkit-text-stroke:4px var(--a-ink);paint-order:stroke fill;text-shadow:14px 12px 0 var(--a-sun)">ASTRA</h1>
+    <p class="lead" style="max-width:36ch;margin-top:26px">The look of every menu, screen and HUD piece in SUNBURNT. Comic print energy around the hero; painted light inside the game.</p>
+    <div style="margin-top:34px;display:flex;gap:26px"><span class="a-btn sun">PLAY</span><span class="a-btn">HEROES</span></div>
+  </div>
+  <img src="../../textures/ui/logo.png" style="position:absolute;right:.4in;bottom:.35in;width:4.4in;filter:drop-shadow(6px 6px 0 #14110f)" alt="">
+</section>
+
+<!-- 2 idea -->
+<section class="page paper">
+  <div class="kicker">01 · The idea</div>
+  <h2>Five rules</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:10px 46px">
+    <div class="rule"><b>1 · Sunburst energy</b>Rays always radiate from the hero. The burst sits behind the character art and fades into night at the edges, so the eye lands on the hero first.</div>
+    <div class="rule"><b>2 · Ink and lean</b>Every UI shape leans forward at −12° and has a 3 px ink outline with a hard 6 px shadow. Nothing is round, nothing is soft. The game always looks like it is moving forward.</div>
+    <div class="rule"><b>3 · Halftone heat</b>Print dots (12 px grid) appear where energy fades: the far side of the screen, the right half of a button. Dots never sit on top of text or faces.</div>
+    <div class="rule"><b>4 · Hero first</b>The character art is the biggest thing on any menu. The UI frames it and never covers the face. Art gets a cream sticker outline and an ink shadow.</div>
+    <div class="rule"><b>5 · Snap motion</b>Things arrive fast and overshoot a little, like a panel slammed onto a page. 120 ms for feedback, 240 ms for screens. Nothing fades in slowly.</div>
+    <div class="rule" style="border-color:var(--a-sky)"><b>Menus vs. world</b>ASTRA is for the frame around the game. Inside the arena the light does the art direction (Arcane-style painting). The HUD borrows only the lean, the ink and the colours. No bursts and no halftone over gameplay.</div>
+  </div>
+  <div class="num">02</div>
+</section>
+
+<!-- 3 colour -->
+<section class="page paper">
+  <div class="kicker">02 · Colour</div>
+  <h2>Seven inks</h2>
+  <div class="cols" style="grid-template-columns:repeat(7,1fr);gap:18px">
+    <div><div class="sw" style="background:#241433"></div><b>NIGHT</b><div class="meta">#241433 · --a-night<br>Screen base. The dark the sun burns through.</div></div>
+    <div><div class="sw" style="background:#14110f"></div><b>INK</b><div class="meta">#14110f · --a-ink<br>Outlines, shadows, slabs, text on light.</div></div>
+    <div><div class="sw" style="background:#f6e7cf"></div><b>PAPER</b><div class="meta">#f6e7cf · --a-paper<br>Text on dark, default button, sticker outline.</div></div>
+    <div><div class="sw" style="background:#ff6b1a"></div><b>SUN</b><div class="meta">#ff6b1a · --a-sun<br>Main action. PLAY, CONFIRM, X ultimate.</div></div>
+    <div><div class="sw" style="background:#ffb627"></div><b>FLARE</b><div class="meta">#ffb627 · --a-flare<br>Burst rays, labels, bar tips.</div></div>
+    <div><div class="sw" style="background:#d9341e"></div><b>EMBER</b><div class="meta">#d9341e · --a-ember<br>Danger, damage, warnings.</div></div>
+    <div><div class="sw" style="background:#22d3ee"></div><b>SKY</b><div class="meta">#22d3ee · --a-sky<br>Cool counterpoint. E ability, "ready", info.</div></div>
+  </div>
+  <div class="ratio">
+    <div style="flex:45;background:#241433;color:#f6e7cf">NIGHT 45%</div><div style="flex:20;background:#14110f;color:#f6e7cf">INK 20%</div>
+    <div style="flex:18;background:#f6e7cf">PAPER 18%</div><div style="flex:10;background:#ff6b1a">SUN 10%</div><div style="flex:4;background:#ffb627">4</div><div style="flex:3;background:#22d3ee">3</div>
+  </div>
+  <p style="margin-top:26px"><b>Hero colour <code>--hc</code>.</b> Every hero brings one colour from <code>HEROES[i].color</code> (Ricardo orange, Mario yellow, Fiorella lilac, Sara pink, Wilber steel, Connie slate). It fills that hero's face tile, the class plate and the start of each stat bar. It never replaces Sun for actions. Text on a hero colour switches to Paper when the colour is dark (Connie), so it always reaches 4.5:1 contrast.</p>
+  <p><b>Sun is for doing.</b> One Sun button per screen: the thing the player came to press.</p>
+  <div class="num">03</div>
+</section>
+
+<!-- 4 type -->
+<section class="page">
+  <div class="dots" style="opacity:.35"></div>
+  <div class="z">
+  <div class="kicker">03 · Type</div>
+  <h2>Two voices</h2>
+  <div class="cols" style="grid-template-columns:1.2fr 1fr;gap:50px">
+    <div>
+      <div class="lab">Display: Bangers, --a-display</div>
+      <div style="font:400 92px/1 var(--a-display);letter-spacing:.03em;transform:skewX(-12deg);color:var(--a-paper);-webkit-text-stroke:2px var(--a-ink);paint-order:stroke fill;text-shadow:6px 6px 0 var(--a-sun)">CHOOSE YOUR HERO</div>
+      <p style="margin-top:14px">Shouting voice: screen titles, hero names, buttons, big numbers. Always uppercase, letter-spacing +3 to +5 %, leaning −12°. Paper fill, 2 px ink stroke, hard shadow in ink (or Sun on hero moments).</p>
+      <table style="margin-top:12px;color:var(--a-paper)">
+        <tr><th>Role</th><th>Size</th><th>Where</th></tr>
+        <tr><td>Hero name</td><td>44-86 px</td><td>hero select plate</td></tr>
+        <tr><td>Screen title</td><td>40-76 px</td><td>top left</td></tr>
+        <tr><td>Button</td><td>26-46 px</td><td>nav, footer</td></tr>
+        <tr><td>Class / key cap</td><td>20-32 px</td><td>cards</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="lab">UI: Barlow Condensed 600-800, --a-ui</div>
+      <div style="font:800 34px/1.1 var(--a-ui);letter-spacing:.14em">HEALTH · FIRE RATE</div>
+      <div style="font:600 22px/1.3 var(--a-ui);margin-top:6px">Burst SMG · Energy Gauntlets</div>
+      <p style="margin-top:14px">Talking voice: stat labels, weapon names, descriptions, credits. Labels are 800 weight, uppercase, tracked +12 to +18 %. Body is 600 weight, sentence case. Condensed so it fits next to big art.</p>
+      <div class="do">Ability names stay in Spanish as designed: <b>Con El Corazón</b>, <b>Ira</b>, <b>Modo Niña</b>.</div>
+      <div class="dont">Never use Bangers for paragraphs or lowercase. Never use a third font.</div>
+    </div>
+  </div>
+  </div>
+  <div class="num">04</div>
+</section>
+
+<!-- 5 shape -->
+<section class="page paper">
+  <div class="kicker">04 · Shape and surface</div>
+  <h2>The lean, the line, the drop</h2>
+  <div class="cols" style="grid-template-columns:repeat(4,1fr);gap:30px;margin-top:10px">
+    <div><div style="height:110px;background:var(--a-sun);border:3px solid var(--a-ink);transform:skewX(-12deg)"></div><div class="lab">Lean · --a-skew −12°</div><p>Buttons, tiles, plates, key caps. Text inside is counter-skewed only on photos (faces stay upright).</p></div>
+    <div><div style="height:110px;background:var(--a-paper);border:3px solid var(--a-ink);box-shadow:6px 6px 0 var(--a-ink);transform:skewX(-12deg)"></div><div class="lab">Line 3 px · drop 6 px</div><p>Hard offset shadow down-right, no blur ever. Hover grows it to 10 px; press shrinks it to 2 px.</p></div>
+    <div><div style="height:110px;background:var(--a-paper) radial-gradient(var(--a-ink) 28%,transparent 32%) 0 0/12px 12px;border:3px solid var(--a-ink);transform:skewX(-12deg)"></div><div class="lab">Halftone · 12 px</div><p>Masked with a gradient so dots fade in. 9 px inside buttons, 12 px on screens.</p></div>
+    <div><div style="height:110px;background:repeating-conic-gradient(var(--a-sun) 0 7deg,var(--a-flare) 7deg 14deg);border:3px solid var(--a-ink)"></div><div class="lab">Burst · 7° rays</div><p>Sun/Flare rays, slow spin (90 s per turn), vignetted into Night at 36 %.</p></div>
+  </div>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:30px;margin-top:30px">
+    <div><div style="position:relative;height:150px;background:var(--a-night);border:3px solid var(--a-ink);overflow:hidden"><div class="slab"></div></div><div class="lab">Slab</div><p>A diagonal Ink panel. It moves between screens (left on title, right on hero select, top on controls) so every screen change feels like a page turn.</p></div>
+    <div><div style="position:relative;height:150px;background:var(--a-ink);border:3px solid var(--a-ink);overflow:hidden;display:flex;align-items:flex-end;justify-content:center"><img src="../../textures/chars/connie.webp" style="height:140px;filter:drop-shadow(4px 0 0 #f6e7cf) drop-shadow(-4px 0 0 #f6e7cf) drop-shadow(0 -4px 0 #f6e7cf) drop-shadow(10px 6px 0 #ff6b1a)" alt=""></div><div class="lab">Sticker art</div><p>Transparent hero art gets a cream outline and an ink drop. Art with a solid background (Sara) goes in a slanted frame instead.</p></div>
+  </div>
+  <div class="num">05</div>
+</section>
+
+<!-- 6 components -->
+<section class="page">
+  <div class="kicker">05 · Components</div>
+  <h2>The kit</h2>
+  <div class="cols" style="grid-template-columns:1.25fr 1fr;gap:50px">
+    <div>
+      <div class="lab">Button · paper / sun / sky / ink</div>
+      <div style="display:flex;gap:26px;flex-wrap:wrap;margin:14px 0 22px"><span class="a-btn">HEROES</span><span class="a-btn sun">PLAY</span><span class="a-btn sky">CONTROLS</span><span class="a-btn ink">BACK</span></div>
+      <div class="lab">States · rest / hover (slides 10 px forward) / press</div>
+      <div style="display:flex;gap:30px;margin:14px 0 26px"><span class="a-btn sun">REST</span><span class="a-btn sun hover">HOVER</span><span class="a-btn sun press">PRESS</span></div>
+      <div class="lab">Hero face tile · rest / selected</div>
+      <div style="display:flex;gap:22px;margin-top:16px">
+        <span class="a-face" style="--hc:#f97316"><img src="../../textures/chars/ricardo-face.jpg" alt=""><span>Ricardo</span></span>
+        <span class="a-face on" style="--hc:#c4b5fd"><img src="../../textures/chars/fiorella-face.png" alt=""><span>Fiorella</span></span>
+        <span class="a-face" style="--hc:#facc15"><b>M</b><span>Mario</span></span>
+      </div>
+      <p style="margin-top:12px">No art yet? The tile shows the initial on the hero colour (Mario, Wilber).</p>
+    </div>
+    <div>
+      <div class="lab">Stat card</div>
+      <div class="a-card" style="--hc:#f97316;margin-top:12px">
+        <div class="a-cls">TANK</div>
+        <div class="a-bar">HEALTH<i style="--v:100%"></i></div>
+        <div class="a-bar">SPEED<i style="--v:90%"></i></div>
+        <div class="a-bar">FIRE RATE<i style="--v:44%"></i></div>
+        <div class="a-abil"><i>E</i>Con El Corazón</div>
+        <div class="a-abil x"><i>X</i>Ira</div>
+      </div>
+      <p style="margin-top:16px">Bars are relative to the best hero in the roster, so the longest bar always means "best at this". Minimum 12 % so a bar never disappears.</p>
+      <div class="lab">Key cap</div>
+      <div style="margin-top:10px;display:flex;gap:18px"><kbd>WASD</kbd><kbd>E</kbd><kbd>Esc</kbd></div>
+    </div>
+  </div>
+  <div class="num">06</div>
+</section>
+
+<!-- 7 motion -->
+<section class="page paper">
+  <div class="kicker">06 · Motion</div>
+  <h2>Slam, don't float</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:46px">
+    <div>
+      <svg class="curve" viewBox="0 0 300 150"><line x1="20" y1="130" x2="280" y2="130" stroke="#14110f33"/><line x1="20" y1="30" x2="280" y2="30" stroke="#14110f33" stroke-dasharray="4 4"/>
+        <path d="M20 130 C80 130, 92 -20, 140 18 S 230 32, 280 30" fill="none" stroke="#ff6b1a" stroke-width="5"/><text x="20" y="20" font-size="12" font-family="Barlow Condensed" font-weight="700">overshoot ≈ 8 %</text></svg>
+      <div class="lab">Curve · --a-snap · cubic-bezier(.2, 1.5, .4, 1)</div>
+      <table style="margin-top:14px">
+        <tr><th>Token</th><th>Value</th><th>Used for</th></tr>
+        <tr><td><code>--a-fast</code></td><td>120 ms</td><td>hover, press, tile select</td></tr>
+        <tr><td><code>--a-med</code></td><td>240 ms</td><td>screen in, slab move, art swap</td></tr>
+        <tr><td>Enter</td><td>48 px slide + fade</td><td>every element on a screen</td></tr>
+        <tr><td>Stagger</td><td>50 ms</td><td>nav buttons, one after another</td></tr>
+        <tr><td>Bars</td><td>500 ms grow</td><td>stat bars fill from 0</td></tr>
+        <tr><td>Burst</td><td>90 s / turn</td><td>the only slow thing; ambient</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="rule"><b>Everything enters from the right</b>Same direction the UI leans. Screens never fade alone; they slide 48 px and land.</div>
+      <div class="rule"><b>Sound with every click</b>Menu clicks reuse the weapon-swap blip, so menus and gameplay feel like one instrument.</div>
+      <div class="rule"><b>The world pauses</b>While a menu is open, game time stops and the HUD hides. Enemies can't hit you while you choose.</div>
+      <div class="rule"><b>Reduced motion</b>With the OS "reduce motion" setting, all ASTRA animation and transitions turn off. The layout stays the same.</div>
+    </div>
+  </div>
+  <div class="num">07</div>
+</section>
+
+<!-- 8 screens -->
+<section class="page">
+  <div class="kicker">07 · Screens in the build</div>
+  <h2>Title · Heroes · Controls</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr 1fr;gap:22px">
+    <div><div class="wf"><div class="slab"></div><i class="sun" style="left:58%;top:50%"></i>
+      <b class="box" style="left:4%;top:7%;width:34%;height:22%">LOGO</b><b class="box hero" style="left:38%;top:14%;width:24%;height:86%">HERO ART</b>
+      <b class="box btn sunb" style="right:5%;top:30%;width:26%">PLAY</b><b class="box btn" style="right:5%;top:46%;width:26%">HEROES</b><b class="box btn skyb" style="right:5%;top:62%;width:26%">CONTROLS</b>
+      <b class="box" style="left:4%;bottom:7%;width:34%;height:12%">ROSTER TILES</b></div>
+      <div class="lab">Title / Pause</div><p>Logo top left, hero in the burst, three buttons right, roster tiles bottom left. After the first game it reads PAUSED and PLAY becomes RESUME. Esc opens it.</p></div>
+    <div><div class="wf"><div class="slab" style="clip-path:polygon(70% 0,100% 0,100% 100%,60% 100%)"></div><i class="sun" style="left:18%;top:50%"></i>
+      <b class="box" style="left:4%;top:5%;width:46%;height:11%">CHOOSE YOUR HERO</b><b class="box hero" style="left:3%;top:20%;width:24%;height:80%">ART</b>
+      <b class="box" style="left:4%;bottom:6%;width:30%;height:14%">NAME PLATE</b><b class="box" style="left:33%;top:22%;width:30%;height:40%">TILES</b>
+      <b class="box card" style="right:4%;top:18%;width:28%;height:56%">STATS · E · X</b><b class="box btn sunb" style="right:5%;bottom:6%;width:22%">CONFIRM</b></div>
+      <div class="lab">Hero select</div><p>Art left with the name plate, tile grid, stat card right. Click a tile or use ←/→ (A/D), Enter or CONFIRM to play.</p></div>
+    <div><div class="wf"><div class="slab" style="clip-path:polygon(0 0,100% 0,100% 18%,0 30%)"></div><i class="sun" style="left:50%;top:60%"></i>
+      <b class="box" style="left:4%;top:5%;width:34%;height:11%">CONTROLS</b><b class="box card" style="left:14%;top:30%;width:72%;height:52%">KEY CAPS · 2 COLUMNS</b>
+      <b class="box btn" style="right:5%;bottom:6%;width:20%">BACK</b></div>
+      <div class="lab">Controls</div><p>Two columns of key caps on an ink card. Esc or BACK returns.</p></div>
+  </div>
+  <div class="num">08</div>
+</section>
+
+<!-- 9 build -->
+<section class="page paper">
+  <div class="kicker">08 · In the code</div>
+  <h2>Where ASTRA lives</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:46px">
+    <div>
+      <table>
+        <tr><th>What</th><th>Where (arena/index.html)</th></tr>
+        <tr><td>Tokens</td><td><code>:root { --a-* }</code> in the style block</td></tr>
+        <tr><td>Classes</td><td><code>.a-btn .a-face .a-card .a-bar .a-abil</code>…</td></tr>
+        <tr><td>Markup</td><td><code>#menu</code> with one <code>.a-scr</code> per screen</td></tr>
+        <tr><td>Logic</td><td><code>showMenu · drawMenu · menuAct · menuKey</code></td></tr>
+        <tr><td>Hero art</td><td><code>ART</code>, <code>FACE</code>, <code>FRAMED</code> maps → <code>textures/chars/</code></td></tr>
+        <tr><td>Stat bars</td><td><code>STAT_BARS</code> reads live tuned values <code>HT[hero]</code></td></tr>
+        <tr><td>Deep link</td><td><code>/arena/#heroes</code>, <code>/arena/#controls</code></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="rule"><b>Adding a hero</b>Add it to <code>HEROES</code> (with <code>color</code>). Drop <code>name.webp</code> (transparent full body) and <code>name-face.jpg</code> (square) in <code>textures/chars/</code>, then add one line to <code>ART</code> and <code>FACE</code>. The tile, bars and plate build themselves.</div>
+      <div class="rule"><b>Adding a screen</b>New <code>&lt;section class="a-scr" data-s="name"&gt;</code>, one CSS line to show it, a button with <code>data-go="name"</code>.</div>
+      <div class="do">Do: one Sun button per screen, art bigger than any panel, every shape leaning.</div>
+      <div class="dont">Don't: rounded corners, blurred shadows, gradients other than burst/bars, text over faces, halftone over gameplay.</div>
+    </div>
+  </div>
+  <div class="num">09</div>
+</section>
+
+</body>
+</html>
