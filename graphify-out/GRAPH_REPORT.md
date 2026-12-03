@@ -1,17 +1,18 @@
-# Graph Report - astra-league  (2026-11-29)
+# Graph Report - astra-league  (2026-11-30)
 
 ## Corpus Check
-- 113 files · ~127,232 words
+- 163 files · ~141,144 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 146 file(s) not represented in the graph (top: .fbx 78, .glb 58, .tsv 5)
+- Unclassified: 1033 file(s) not represented in the graph (top: .bin 371, .gltf 371, .glb 201)
+- WARNING: 1033 of 3562 files seen (29%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 63 nodes · 82 edges · 9 communities (5 shown, 4 thin omitted)
+- 71 nodes · 97 edges · 7 communities (4 shown, 3 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `55ea30e9`
+- Built from commit: `e7b83b6d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,8 +21,6 @@
 - glb-merge.js
 - serve.py
 - anim-recv.js
-- convert
-- clean
 - cube2png.js
 
 ## God Nodes (most connected - your core abstractions)
@@ -37,17 +36,16 @@
 10. `restdirs()` - 3 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `clamp_twist()` --calls--> `math`  [EXTRACTED]
-  tools/bvh2anim.py →   _Bridges community 7 → community 6_
-- `convert()` --calls--> `parse()`  [EXTRACTED]
-  tools/bvh2anim.py → tools/bvh2anim.py  _Bridges community 6 → community 0_
-- `qrot()` --calls--> `qmul()`  [EXTRACTED]
-  tools/bvh2anim.py → tools/bvh2anim.py  _Bridges community 7 → community 0_
+- None detected - all connections are within the same source files.
 
 ## Import Cycles
 - None detected.
 
-## Communities (9 total, 4 thin omitted)
+## Communities (7 total, 3 thin omitted)
+
+### Community 0 - "bvh2anim.py"
+Cohesion: 0.30
+Nodes (10): clamp_twist(), clean(), convert(), nrm(), parse(), qaxis(), qmul(), qrot() (+2 more)
 
 ### Community 2 - "glb-merge.js"
 Cohesion: 0.10
@@ -57,27 +55,15 @@ Nodes (13): binBuf, binPad, boxes, chunks, crypto, fs, G, head (+5 more)
 Cohesion: 0.29
 Nodes (3): fs, http, path
 
-### Community 6 - "convert"
-Cohesion: 0.70
-Nodes (4): convert(), qaxis(), restdirs(), slerp()
-
-### Community 7 - "clean"
-Cohesion: 0.60
-Nodes (4): clamp_twist(), clean(), nrm(), qmul()
-
 ### Community 8 - "cube2png.js"
 Cohesion: 0.22
 Nodes (8): ch(), crc(), fs, ih, raw, [src,out], v, zlib
 
 ## Knowledge Gaps
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `clean()` connect `clean` to `bvh2anim.py`, `convert`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `glb-merge.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
-- **Why does `convert()` connect `convert` to `bvh2anim.py`, `clean`?**
-  _High betweenness centrality (0.006) - this node is a cross-community bridge._
