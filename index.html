@@ -303,7 +303,32 @@
   .a-credit{position:absolute;right:12px;bottom:8px;z-index:2;font:italic 700 12px var(--disp);letter-spacing:.08em;color:var(--ink2)}
   @keyframes a-grow{from{width:0}}
   @media (max-width:700px){.a-nav{right:16px;left:16px;width:auto}.a-nav .a-btn{font-size:34px;min-height:58px}.a-nav .a-btn.sun{font-size:42px;min-height:70px}.a-logo{font-size:64px}}
-  @media (prefers-reduced-motion:reduce){#menu *,#menu *::before,#menu *::after,#ult{animation:none!important;transition:none!important}}
+  /* loading screen: one overlay for every wait (boot, story, arena maps, multiplayer, hero swaps); paper + slash like the sub-screens */
+  #load{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;color:var(--ink);font-family:var(--body);background:var(--slash4) center/100% 100% no-repeat,var(--grain),var(--cr)}
+  #load.on{display:block}
+  #load .a-h{max-width:60vw}
+  #load .a-art{left:auto;right:3vw;height:94vh;max-width:46vw;object-position:bottom right;animation:none}
+  .l-sub{position:absolute;left:4.4vw;top:calc(4vh + clamp(44px,5vw,80px) + 18px);font:italic 800 clamp(18px,2.2vw,30px)/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--cr);background:var(--ink);padding:7px 24px 6px 16px;clip-path:var(--para-s)}
+  .l-box{position:absolute;left:4vw;bottom:6vh;width:min(640px,88vw);filter:drop-shadow(6px 6px 0 var(--or))}
+  .l-step{margin:0 0 12px;font:italic 800 28px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase}
+  .l-step small{display:block;margin-top:6px;min-height:1.2em;font:600 14px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--cr2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .l-bar{position:relative;height:24px;background:var(--ink2);clip-path:var(--para-s);overflow:hidden}
+  .l-bar i{position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:repeating-linear-gradient(-55deg,var(--or) 0 12px,var(--or-deep) 12px 24px) 0 0/34px 100%;transition:width .25s;animation:l-run .6s linear infinite}
+  .l-bar.ind i{width:28%;transition:none;animation:l-run .6s linear infinite,l-ind 1.4s ease-in-out infinite}
+  @keyframes l-run{to{background-position:34px 0}}
+  @keyframes l-ind{from{left:-28%}to{left:100%}}
+  .l-row{display:flex;gap:18px;align-items:baseline;margin-top:10px;font:600 15px var(--body);color:var(--cr2)}
+  .l-row b{margin-right:auto;font:italic 900 42px/1 var(--disp);color:var(--cr)}
+  .l-tip{margin:14px 0 0;padding-top:12px;border-top:2px solid var(--ink2);font:500 15px/1.35 var(--body);color:var(--cr)}
+  .l-tip.warn{color:var(--or-hi)}
+  .l-err{display:none;margin-top:14px}
+  #load.err .l-err{display:block}
+  #load.err .l-bar i{left:0;width:100%;background:var(--red);animation:none}
+  .l-err p{margin:0 0 14px;font:600 17px/1.35 var(--body);color:var(--cr)}
+  .l-err p::before{content:"ERROR // ";font:italic 900 20px var(--disp);color:var(--red)}
+  .l-err .a-btn.ink{background:var(--cr);color:var(--ink)}
+  .l-err .a-btn{display:inline-flex;font-size:28px;min-height:56px;margin:0 12px 8px 0;padding:0 34px 0 26px}
+  @media (prefers-reduced-motion:reduce){#load *,#menu *,#menu *::before,#menu *::after,#ult{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="menu-on">
@@ -400,6 +425,63 @@
 </div>
 <div id="photoHint">MODO FOTO · ratón mira · WASD volar, Q/E bajar/subir, Shift rápido · rueda zoom · Z/C girar, R enderezar · F congelar · K guardar PNG · P salir</div>
 <div id="tune"></div>
+<div id="load" class="on" role="status" aria-live="polite">
+  <img class="a-art" id="lArt" alt="">
+  <h1 class="a-h" id="lTitle">SUNBURNT</h1>
+  <div class="l-sub" id="lSub">PREPARANDO EL JUEGO</div>
+  <div class="l-box"><div class="a-card">
+    <p class="l-step"><span id="lStep">01 // MOTOR 3D</span><small id="lFile">three.js desde internet</small></p>
+    <div class="l-bar ind" id="lBar"><i></i></div>
+    <div class="l-row"><b id="lPct">…</b><span id="lCnt"></span><span id="lClock">0:00</span></div>
+    <p class="l-tip" id="lTip"></p>
+    <div class="l-err"><p id="lMsg"></p><span id="lBtns"></span></div>
+  </div></div>
+</div>
+<script>
+// the loading screen's drawing, in a classic script so it runs before three.js arrives; the module drives it through window.LDUI
+window.LDUI = (() => {
+  const g = (id) => document.getElementById(id), el = g('load');
+  const ARTS = ['ricardo.webp', 'jenny.webp', 'andres.webp', 'tefa.webp', 'connie.webp', 'milena.webp', 'mau.webp', 'isma.webp', 'rebecca.webp', 'fiorella.png'];
+  const TIPS = ['Mantén clic derecho para cargar el disparo o el golpe.', 'F en el momento justo hace parry y deja al enemigo abierto.', 'Q te pega a la cobertura más cercana.',
+    'En la historia, mantén T junto a un aliado caído para levantarle.', 'E es tu poder; X, la definitiva cuando la barra está llena.', 'H cambia al siguiente héroe en la arena.',
+    'En multijugador, pasa el código de 4 letras a tus amigos.', 'P abre el modo foto: congela, encuadra y guarda un PNG.', 'Espacio contra una pared encadena un salto de pared.',
+    'C mientras corres es una barrida.', 'T agarra a un enemigo; clic lo lanza.', 'Tab abre los ajustes.'];
+  let t0 = performance.now(), tipI = Math.floor(Math.random() * TIPS.length), pct = 0, ticks = 0;
+  const art = (f) => { const i = g('lArt'); i.style.visibility = 'hidden'; i.onload = () => (i.style.visibility = ''); i.src = 'textures/chars/' + (f || ARTS[Math.floor(Math.random() * ARTS.length)]); };
+  const tip = () => { const t = g('lTip'); t.className = 'l-tip'; t.textContent = 'CONSEJO // ' + TIPS[tipI++ % TIPS.length]; };
+  setInterval(() => { // the clock always moves, so a long wait never looks frozen
+    if (!el.classList.contains('on')) return;
+    const s = Math.floor((performance.now() - t0) / 1000); g('lClock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    if (++ticks % 28 === 0 && !g('lTip').classList.contains('warn')) tip();
+  }, 250);
+  const U = {
+    show(title, sub, artFile, keep) {
+      if (!keep) { t0 = performance.now(); art(artFile); tip(); }
+      pct = 0; el.classList.remove('err'); g('lTitle').textContent = title; g('lSub').textContent = sub; U.bar(null); el.classList.add('on');
+    },
+    step(label, file) { g('lStep').textContent = label; g('lFile').textContent = file || ''; },
+    bar(f, done, total) { // f null = no count yet (network steps): the stripes sweep instead
+      const b = g('lBar'); b.classList.toggle('ind', f == null);
+      if (f != null) { pct = Math.max(pct, Math.min(1, f)); b.style.setProperty('--p', (pct * 100).toFixed(1) + '%'); }
+      g('lPct').textContent = f == null ? '…' : Math.round(pct * 100) + '%'; g('lCnt').textContent = total ? done + ' / ' + total + ' archivos' : '';
+    },
+    warn(text) { const t = g('lTip'); t.className = 'l-tip warn'; t.textContent = text; },
+    fail(msg, btns) {
+      el.classList.add('err', 'on'); g('lMsg').textContent = msg;
+      const box = g('lBtns'); box.textContent = '';
+      for (const [label, fn, cls] of btns) { const b = document.createElement('button'); b.className = 'a-btn ' + (cls || 'ink'); b.textContent = label; b.onclick = fn; box.append(b); }
+      box.firstChild && box.firstChild.focus();
+    },
+    hide() { el.classList.remove('on', 'err'); },
+    get on() { return el.classList.contains('on'); },
+  };
+  art(); tip();
+  // three.js comes from a CDN: if the game module hasn't started in 20 s, say so (it keeps trying underneath)
+  window.__ldWatch = setTimeout(() => U.fail('El motor 3D (three.js) no llega desde internet. Revisa tu conexión y recarga.',
+    [['RECARGAR', () => location.reload(), 'sun'], ['SEGUIR ESPERANDO', () => el.classList.remove('err'), 'ink']]), 20000);
+  return U;
+})();
+</script>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -416,6 +498,56 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { LUTCubeLoader } from 'three/addons/loaders/LUTCubeLoader.js';
+
+// ---------- loading screen (#load, drawn by window.LDUI): one screen for every wait. Loaders without their own manager report to
+// DefaultLoadingManager, so its item counts are the real progress; failed files are kept to tell the player what is missing.
+const LDN = { done: 0, total: 0, fail: [], url: '' }, LD = { on: false, close: false, seen: [] };
+{
+  const M = THREE.DefaultLoadingManager, s = M.itemStart, e = M.itemEnd, x = M.itemError;
+  M.itemStart = (u) => { LDN.total++; s(u); };
+  M.itemEnd = (u) => { LDN.done++; LDN.url = u; e(u); };
+  M.itemError = (u) => { LDN.fail.push(u); x(u); };
+}
+clearTimeout(window.__ldWatch); // three.js arrived
+const LD_KIND = [['snd/', 'SONIDOS'], ['anim/', 'ANIMACIONES'], ['models/env', 'ESCENARIO'], ['models/weapons', 'ARMAS'], ['models/enemies', 'ENEMIGOS'], ['models/fx', 'EFECTOS'], ['models/', 'PERSONAJES Y PROPS'], ['textures/', 'TEXTURAS'], ['fx/', 'EFECTOS'], ['luts/', 'COLOR']];
+const ldFile = (u) => decodeURIComponent(u.split('?')[0].split('/').pop());
+const ldTimeout = (p, ms) => Promise.race([p, new Promise((ok, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+function ldStep(label, file = '') { let i = LD.seen.indexOf(label); if (i < 0) i = LD.seen.push(label) - 1; LDUI.step(String(i + 1).padStart(2, '0') + ' // ' + label, file); } // each kind of file keeps its number
+function ldFail(title, sub, msg, btns, done) { // pauses the game and offers ways out; each button closes the screen first
+  LD.on = true; if (!LDUI.on) { LDUI.show(title, sub, ART[H.id]); LD.seen = []; ldStep(sub); } document.exitPointerLock?.();
+  LDUI.fail(msg, btns.map(([l, f, c]) => [l, () => { LD.on = false; LDUI.hide(); done?.(); f(); }, c]));
+}
+let ldQ = Promise.resolve(); // one wait at a time: a gate asked for during another runs after it
+function ldGate(key, title, sub, work, o = {}) { return (ldQ = ldQ.then(() => ldRun(key, title, sub, work, o))); }
+async function ldRun(key, title, sub, work, o) { // shown after 300 ms (fast loads never flash); done once the work resolved and nothing loaded for 150 ms
+  LD.on = true; LD.seen = []; ldStep('PREPARANDO');
+  const d0 = LDN.done, t0 = d0, f0 = LDN.fail.length, est = +localStorage['sbLoad_' + key] || 0; // t0 = d0: files already in flight count too. est: this wait's file count last time, so the bar doesn't jump
+  let shown = false, res = false, err = null, idle = 0, last = -1, still = 0;
+  const show = () => { if (!shown) { shown = true; LDUI.show(title, sub, o.art, o.keep); } };
+  const timer = o.now ? show() : setTimeout(show, 300); // now: waits that are never short (story, the hall, the network)
+  if (o.now) await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 100); }); // let the screen paint before a heavy synchronous build
+  Promise.resolve().then(work).then(() => (res = true), (e) => (err = e || new Error('Error desconocido')));
+  while (!err && idle < 3) {
+    await new Promise((r) => setTimeout(r, 50));
+    const busy = LDN.done < LDN.total, tot = LDN.total - t0, dn = LDN.done - d0;
+    idle = res && !busy ? idle + 1 : 0;
+    if (tot > 0) {
+      const k = LD_KIND.find(([p]) => LDN.url.includes(p)); if (k && LDN.done !== last) ldStep(k[1], ldFile(LDN.url));
+      LDUI.bar(dn / Math.max(tot, est), dn, Math.max(tot, est));
+    }
+    if (LDN.done !== last) { last = LDN.done; still = 0; } else if (busy && ++still === 400) LDUI.warn('La red va lenta: ningún archivo terminó en 20 s. Seguimos intentando…');
+  }
+  clearTimeout(timer);
+  if (err) { console.warn('load failed:', key, err); await new Promise((ok) => ldFail(title, sub, err.message, o.fail ? o.fail() : [['RECARGAR', () => location.reload(), 'sun']], ok)); return; }
+  const miss = [...new Set(LDN.fail.slice(f0))].filter((u) => !/\.(png|jpe?g|webp|tga|bmp|ogg|wav|mp3)$/i.test(u)); // a model's own texture path often fails harmlessly (the code sets the map itself), a sound is just silent: only models, clips and data stop the game
+  if (LDN.fail.length > f0 + miss.length) console.warn('images that did not load:', LDN.fail.slice(f0).filter((u) => !miss.includes(u)));
+  if (miss.length) await new Promise((ok) => ldFail(title, sub, `No cargaron ${miss.length} archivo${miss.length > 1 ? 's' : ''} (${[...new Set(miss.map(ldFile))].slice(0, 3).join(', ')}). Puedes seguir sin ellos o recargar la página.`,
+    [['SEGUIR IGUAL', ok, 'sun'], ['RECARGAR', () => location.reload(), 'ink']]));
+  else localStorage['sbLoad_' + key] = LDN.total - t0;
+  if (shown) { ldStep('PREPARANDO LA ESCENA', 'compilando materiales y subiendo texturas'); LDUI.bar(1); await new Promise((r) => setTimeout(r, 30)); }
+  renderer.compile(scene, camera); renderFrame(); // shaders and textures go to the GPU now, so the first visible frame is complete
+  LD.on = false; LDUI.hide(); if (LD.close) { LD.close = false; closeMenu(); }
+}
 
 // ---------- tuning: global (T) and per hero (HT) ----------
 const TDEF = {
@@ -1720,8 +1852,9 @@ const SND_NAMES = ['shot_rifle', 'shot_heavy', 'boom', 'shot_quiet', 'arrow', 'w
 let sndLoading = false;
 function loadSounds() {
   sndLoading = true;
-  for (const n of SND_NAMES) fetch(`snd/${n}.${SND_OGG.has(n) ? 'ogg' : 'wav'}`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b))
-    .then((buf) => { SND[n] = buf; }).catch((err) => console.warn('sound failed', n, err));
+  const M = THREE.DefaultLoadingManager; // counted like any other file, so the loading screen shows the sounds too
+  for (const n of SND_NAMES) { const u = `snd/${n}.${SND_OGG.has(n) ? 'ogg' : 'wav'}`; M.itemStart(u); fetch(u).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b))
+    .then((buf) => { SND[n] = buf; }).catch((err) => { console.warn('sound failed', n, err); M.itemError(u); }).finally(() => M.itemEnd(u)); }
 }
 // play a sample with a little random pitch so repeats don't sound copy-pasted
 function play(n, vol = 1, rate = 1) {
@@ -1869,6 +2002,7 @@ function setMode(m) {
   if (m !== 'melee') { gun.ammo = ammoBank[m] ?? S('mag'); gun.reloadT = 0; mountKit(); }
 }
 addEventListener('keydown', (e) => {
+  if (LD.on) return; // loading or an error screen: only its buttons
   if (e.code === 'Tab') { e.preventDefault(); togglePanel(); return; }
   if (menuOn && !panelOpen) { menuKey(e.code); return; }
   if (CINE.on) { if (e.code === 'Enter' && !e.repeat) cineSkip(); return; }
@@ -1945,7 +2079,8 @@ function setHero(i) {
   if (ac) noxPlay('Cloth_Coat_PickUp', { vol: 0.5 });
   H = HEROES[i]; buffs = []; P.charging = null; clearClones();
   P.maxHp = S('hp'); P.hp = P.maxHp; P.ult = 0; P.eCd = 0; delete ammoBank.gun; delete ammoBank.sec; if (mode === 'sec' && !SEC[H.id]) mode = 'gun'; gun.ammo = S('mag'); gun.reloadT = 0;
-  buildWeapons(); loadKit(H.id); preloadFx(); popText(H.name.toUpperCase());
+  buildWeapons(); loadKit(H.id); preloadFx();
+  if (BASE) ldGate('hero_' + H.id, H.name.toUpperCase(), 'CAMBIANDO DE HÉROE', () => Promise.all([loadSkin(skinKey()), loadKit(H.id)]), { art: ART[H.id] }); popText(H.name.toUpperCase());
   $('#hero').innerHTML = `${H.name}<small>${(CLS_ES[H.cls] || H.cls).toUpperCase()} · ${H.gun.toUpperCase()}</small>`; $('#abName').textContent = H.E;
   $('#abE em').textContent = H.E;
   if (panelOpen) buildPanel();
@@ -4639,7 +4774,7 @@ function wallPose(A, dt) {
   const tgt = S0.clone().addScaledVector(wall.n, -d + 0.04).addScaledVector(wall.t, 0.35).add(V(0, 0.15, 0));
   ik2(ua, la, ha, tgt, V(0, -1, 0).addScaledVector(wall.t, -0.6).addScaledVector(wall.n, 0.4), A.wallW);
 }
-new GLTFLoader().loadAsync('anim/UAL1_Standard.glb').then((a) => {
+ldGate('boot', 'SUNBURNT', 'PREPARANDO EL JUEGO', () => new GLTFLoader().loadAsync('anim/UAL1_Standard.glb').then((a) => {
   addClips(a.animations); BASE = prepBase(a.scene);
   return new GLTFLoader().loadAsync('anim/UAL2_Standard.glb').then((b) => {
     addClips(b.animations);
@@ -4649,7 +4784,7 @@ new GLTFLoader().loadAsync('anim/UAL1_Standard.glb').then((a) => {
     console.log(`UAL: ${CLIP_NAMES.length} clips, ${AMBIENT.length} ambient`, AMBIENT);
     return loadDPS().then(loadHeroAssets);
   });
-}).catch((err) => console.error('UAL animation load failed, keeping pills', err));
+}).catch((err) => console.error('UAL animation load failed, keeping pills', err)), { now: true, keep: true });
 
 // ---------- loop ----------
 // ---------- story mode · level 1: Mercado de Olocuilta (grey box from the level design doc; north = -z, 5 m grid) ----------
@@ -6524,7 +6659,7 @@ function mpHillTick(dt) { // host only: once a second, a team alone on the hill 
 function mpHill(s, o) { MP.teams = [s[0] | 0, s[1] | 0]; mpHillPaint(o); mpBoard(); mpTeamWin(); }
 function mpReady() { // the map and the mode are known (host: its own pick; client: the host's cfg)
   MP.ready = true; loadMap(MP.map); dropFoes();
-  if (MP.mode === 'koth') mpHillMake();
+  if (MP.mode === 'koth' && !MP.hill) mpHillMake();
   mpSpawn(); P.pos.copy(SPAWN); P.vel.set(0, 0, 0); P.hp = P.maxHp; yaw = 0;
   mpBoard();
 }
@@ -6535,7 +6670,7 @@ function mpOn(m) {
     Object.assign(MP, { map: m.map, mode: m.mode, team: m.team === 1 ? 1 : 0, status: `SALA ${MP.code} · conectado` });
     if (Array.isArray(m.teams)) MP.teams = [m.teams[0] | 0, m.teams[1] | 0];
     for (const k of Object.keys(m.score || {})) if (typeof m.score[k] === 'number') MP.score[k] = m.score[k];
-    mpReady(); return;
+    mpReady(); MP.wait?.ok(); return;
   }
   if (!MP.ready) return;
   if (m.t === 's') {
@@ -6552,9 +6687,10 @@ function mpOn(m) {
   else if (m.t === 'k') mpKill(m.k ?? null, m.v);
   else if (m.t === 'hill') { if (!MP.host && Array.isArray(m.s)) mpHill(m.s, +m.o); }
   else if (m.t === 'bye') mpDrop(m.who);
-  else if (m.t === 'full') { MP.status = `La sala ${MP.code} está llena (${MP_MAX} jugadores)`; story.toast('Multijugador', MP.status, 6); mpBoard(); }
+  else if (m.t === 'full') mpFail(`La sala ${MP.code} está llena (${MP_MAX} jugadores).`);
 }
 function mpConn(c) {
+  const own = MP.peer; // PeerJS nulls c.provider on close, so remember which room this connection belongs to
   if (MP.host && MP.conns.size >= MP_MAX - 1) { c.on('open', () => { c.send({ t: 'full', from: mpMe() }); setTimeout(() => c.close(), 500); }); return; }
   c.on('open', () => {
     MP.conns.set(c.peer, c);
@@ -6563,7 +6699,7 @@ function mpConn(c) {
       const team = n[0] <= n[1] ? 0 : 1; MP.teamOf.set(c.peer, team);
       c.send({ t: 'cfg', from: mpMe(), map: MP.map, mode: MP.mode, team, teams: MP.teams, score: MP.score });
       MP.status = `SALA ${MP.code} · ${MP.conns.size + 1} jugadores`;
-    } else MP.status = `SALA ${MP.code} · recibiendo la partida…`;
+    } else { MP.status = `SALA ${MP.code} · recibiendo la partida…`; MP.wait?.ok(); }
     mpBoard();
   });
   c.on('data', (m) => {
@@ -6572,29 +6708,63 @@ function mpConn(c) {
     mpOn(m);
   });
   c.on('close', () => {
+    if (own !== MP.peer) return; // a room left behind by REINTENTAR
     MP.conns.delete(c.peer); MP.teamOf.delete(c.peer); mpDrop(c.peer);
     if (MP.host) { mpSend({ t: 'bye', who: c.peer }); MP.status = `SALA ${MP.code} · ${MP.conns.size + 1} jugadores`; }
-    else { MP.status = 'Se perdió la conexión con la sala'; story.toast('Sin conexión', 'El anfitrión salió de la sala', 6); for (const id of [...MP.ghosts.keys()]) mpDrop(id); }
+    else { for (const id of [...MP.ghosts.keys()]) mpDrop(id); mpFail('Se perdió la conexión con la sala: el anfitrión salió o se cortó internet.'); }
     mpBoard();
   });
 }
-async function mpStart(host, code) {
+const mpCode = () => { let c = ''; for (let i = 0; i < 4; i++) c += MP_CODE[Math.floor(Math.random() * MP_CODE.length)]; return c; };
+function mpWait(ms, msg) { // one network step: ended by the event it waits for (MP.wait.ok), a peer error or the timeout
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => MP.wait?.no(new Error(msg)), ms);
+    MP.wait = { ok: () => { clearTimeout(t); MP.wait = null; ok(); }, no: (e) => { clearTimeout(t); MP.wait = null; no(e); } };
+  });
+}
+function mpErrText(err, code) {
+  if (err.type === 'peer-unavailable') return `Sala no encontrada: no existe la sala ${code}. Revisa el código.`;
+  if (err.type === 'unavailable-id') { MP.taken = true; return `El código ${code} ya está en uso. REINTENTAR crea otra sala.`; }
+  if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) return 'No hay conexión con el servidor de salas. ¿Hay internet?';
+  return `Error de red (${err.type || err.message}).`;
+}
+const mpFailBtns = () => [['REINTENTAR', mpRetry, 'sun']].concat(MP.host ? [] : [['OTRO CÓDIGO', () => { mpReset(); showMenu('mp'); $('#mpCode').focus(); }, 'ink']], [['VOLVER AL MENÚ', () => location.reload(), 'ink']]);
+function mpFail(msg) { // a network problem: ends the loading screen if one is up; otherwise a client is cut off (a host plays on with whoever is left)
+  MP.status = msg; mpBoard();
+  if (MP.wait) MP.wait.no(new Error(msg));
+  else if (MP.on && !MP.host) ldFail(`SALA ${MP.code}`, 'SIN CONEXIÓN', msg, mpFailBtns());
+  else story.toast('Multijugador', msg, 6);
+}
+function mpReset() { // drop the dead room: back to no network, ready for mpStart
+  const old = MP.peer;
+  Object.assign(MP, { on: false, ready: false, wait: null, peer: null });
+  try { old?.destroy(); } catch (err) { console.warn('peer destroy failed', err); }
+  for (const id of [...MP.ghosts.keys()]) mpDrop(id); MP.conns.clear(); MP.teamOf.clear(); mpBoard();
+}
+function mpRetry() { const host = MP.host, code = host && MP.taken ? mpCode() : MP.code; MP.taken = false; mpReset(); mpStart(host, code); } // a host whose code was taken gets a new one
+function mpStart(host, code) {
   if (MP.on) return;
   Object.assign(MP, { on: true, host, code, status: host ? `SALA ${code} · abriendo…` : `Buscando la sala ${code}…` });
-  if (host) { MP.map = PICK.map; MP.mode = PICK.mode; mpReady(); } else { dropFoes(); mpBoard(); } // a client waits for the host's cfg
-  try {
-    const mod = await import('https://esm.sh/peerjs@1.5.4'), Peer = mod.Peer || mod.default;
-    const peer = (MP.peer = new Peer(host ? 'sunburnt-arena-' + code : undefined));
-    peer.on('open', () => {
-      if (host) { MP.status = `SALA ${code} · pasa el código a tus amigos`; mpBoard(); }
-      else mpConn(peer.connect('sunburnt-arena-' + code, { reliable: true }));
-    });
-    if (host) peer.on('connection', mpConn);
-    peer.on('error', (err) => {
-      MP.status = err.type === 'peer-unavailable' ? `No existe la sala ${code}` : err.type === 'unavailable-id' ? `El código ${code} ya está en uso` : `Error de red (${err.type})`;
-      story.toast('Multijugador', MP.status, 6); mpBoard();
-    });
-  } catch (err) { console.warn('peerjs load failed', err); MP.status = 'No se pudo cargar la red: ¿hay internet?'; story.toast('Multijugador', MP.status, 6); mpBoard(); }
+  if (host) { MP.map = PICK.map; MP.mode = PICK.mode; } else { dropFoes(); mpBoard(); } // a client waits for the host's cfg
+  return ldGate('mp', `SALA ${code}`, host ? 'CREANDO LA SALA' : 'UNIÉNDOTE A LA SALA', async () => {
+    if (host) mpReady(); // the hall loads while the network comes up
+    ldStep('CARGANDO LA RED', 'PeerJS desde esm.sh');
+    let mod;
+    try { mod = await ldTimeout(import('https://esm.sh/peerjs@1.5.4'), 15000); } catch (err) { console.warn('peerjs load failed', err); throw new Error('No se pudo cargar la red (PeerJS desde esm.sh). ¿Hay internet?'); }
+    const Peer = mod.Peer || mod.default, peer = (MP.peer = new Peer(host ? 'sunburnt-arena-' + code : undefined));
+    const opened = mpWait(15000, 'El servidor de salas no respondió en 15 s. ¿Hay internet?');
+    peer.on('open', () => MP.wait?.ok());
+    peer.on('error', (err) => { if (peer === MP.peer) mpFail(mpErrText(err, code)); });
+    ldStep('CONECTANDO AL SERVIDOR', 'servidor de salas de PeerJS');
+    await opened;
+    if (host) { peer.on('connection', mpConn); MP.status = `SALA ${code} · pasa el código a tus amigos`; mpBoard(); return; }
+    ldStep(`BUSCANDO LA SALA ${code}`, 'conectando con el anfitrión');
+    const joined = mpWait(15000, `La sala ${code} no respondió. Revisa el código o pide al anfitrión que la vuelva a abrir.`);
+    mpConn(peer.connect('sunburnt-arena-' + code, { reliable: true }));
+    await joined;
+    ldStep('ESPERANDO AL ANFITRIÓN', 'recibiendo mapa, modo y equipo');
+    if (!MP.ready) await mpWait(15000, 'El anfitrión no envió la partida. Prueba otra vez.');
+  }, { art: ART[H.id], fail: mpFailBtns, now: true });
 }
 function mpFrame(dt) { // our state to everyone, 20 times a second; the host also counts the hill
   if (!MP.on || !MP.ready) return;
@@ -6616,13 +6786,13 @@ const noxGroup = (re) => (NOX.groups[re] ??= NOX.list.filter((f) => new RegExp(r
 const noxQ = []; let noxBusy = 0;
 function noxLoad(f) {
   if (NOX.bufs[f] || NOX.loading[f] || !ac) return;
-  NOX.loading[f] = true; noxQ.push(f); noxPump();
+  NOX.loading[f] = true; noxQ.push(f); THREE.DefaultLoadingManager.itemStart('snd/nox/' + f); noxPump();
 }
 function noxPump() {
   while (noxBusy < 6 && noxQ.length) {
     const f = noxQ.shift(); noxBusy++;
     fetch('snd/nox/' + f).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((b) => { NOX.bufs[f] = b; })
-      .catch((err) => { console.warn('nox failed', f, err); delete NOX.loading[f]; }).finally(() => { noxBusy--; noxPump(); });
+      .catch((err) => { console.warn('nox failed', f, err); delete NOX.loading[f]; THREE.DefaultLoadingManager.itemError('snd/nox/' + f); }).finally(() => { noxBusy--; THREE.DefaultLoadingManager.itemEnd('snd/nox/' + f); noxPump(); });
   }
 }
 // o: vol, pos (Vector3, positional), ref/max (metres), rate, loop
@@ -6834,7 +7004,7 @@ function updateNox(dt) {
     }
   }
 }
-if (location.hash === '#story') setTimeout(startStory); // after the module has run (the dialogue needs FACE, defined below)
+if (location.hash === '#story') ldGate('story', 'MISIÓN 1', 'MERCADO DE OLOCUILTA', startStory, { now: true }); // after the module has run (the dialogue needs FACE, defined below)
 
 // dev hook for look checks from the console: arenaDebug.view(yawRadians, 'melee' | 'gun')
 // arenaDebug.speeds(clip): per-frame hand/foot speed (m/s, model space) to find where a clip's strikes land
@@ -6851,7 +7021,7 @@ function clipSpeeds(n, pos = false) { // pos: return limb positions (x, y, z fro
   }
   return out;
 }
-window.arenaDebug = { camera, renderFrame, aoPass, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
+window.arenaDebug = { ldGate, LDN, camera, renderFrame, aoPass, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
 // ---------- ASTRA menus: title / pause, hero select, controls ----------
 const ART = { ricardo: 'ricardo.webp', ismael: 'isma.webp', andres: 'andres.webp', jenny: 'jenny.webp', tefa: 'tefa.webp', fiorella: 'fiorella.png', sara: 'sara.webp', connie: 'connie.webp', milena: 'milena.webp', mauricio: 'mau.webp', rebe: 'rebecca.webp' };
 const FACE = { ricardo: 'ricardo-face.jpg', ismael: 'isma-face.jpg', andres: 'andres-face.jpg', jenny: 'jenny-face.jpg', tefa: 'tefa-face.jpg', fiorella: 'fiorella-face.png', sara: 'sara-face.jpg', connie: 'connie-face.jpg', milena: 'milena-face.jpg', mauricio: 'mau-face.jpg', rebe: 'rebecca-face.jpg' };
@@ -6904,6 +7074,7 @@ function drawSquad() {
   $('#mSqN').textContent = `Tú: ${H.name} · equipo ${squadPick.length}/2 ${squadPick.map((id) => HEROES.find((h) => h.id === id).name).join(' + ')}`;
 }
 function closeMenu() {
+  if (LD.on) { LD.close = true; return; } // still loading: the menu stays up until the scene is complete
   menuOn = false; started = true; document.body.classList.remove('menu-on');
   // the game is never played solo (user, 30 Nov): the arena gets two companions too
   if (!STORY.on && !MP.on && !STORY.allies.length) defaultSquad().forEach((id, i) => makeAlly(id, P.pos.x + (i ? 2 : -2), P.pos.z + 3, { slot: i }));
@@ -6912,12 +7083,12 @@ function clearAllies() { for (const a of STORY.allies) scene.remove(a.group); ST
 function menuAct(go) {
   audio().resume(); sfx.ui(go === 'play' || go === 'pick' ? 'start' : go === 'title' ? 'back' : 'next');
   if (go === 'story') { squadPick = defaultSquad(); showMenu('squad'); }
-  else if (go === 'begin') { if (squadPick.length < 2) { sfx.ui('deny'); return; } STORY.squad = squadPick; startStory(); canvas.requestPointerLock(); }
+  else if (go === 'begin') { if (squadPick.length < 2) { sfx.ui('deny'); return; } STORY.squad = squadPick; ldGate('story', 'MISIÓN 1', 'MERCADO DE OLOCUILTA', startStory, { art: ART[H.id], now: true }); canvas.requestPointerLock(); }
   else if (go === 'play') { if (started || MP.on || STORY.on) canvas.requestPointerLock(); else showMenu('arena'); }
-  else if (go === 'arenaGo') { startArena(); canvas.requestPointerLock(); }
+  else if (go === 'arenaGo') { ldGate('map_' + PICK.map, 'ARENA', MAPS[PICK.map].name.toUpperCase(), startArena, { art: ART[H.id], now: PICK.map !== mapOn && !!MAPS[PICK.map].build }); canvas.requestPointerLock(); }
   else if (go === 'quit') location.reload();
   else if (go === 'back') showMenu(menuFrom);
-  else if (go === 'mpHost') { let c = ''; for (let i = 0; i < 4; i++) c += MP_CODE[Math.floor(Math.random() * MP_CODE.length)]; mpStart(true, c); canvas.requestPointerLock(); }
+  else if (go === 'mpHost') { mpStart(true, mpCode()); canvas.requestPointerLock(); }
   else if (go === 'mpJoin') { const c = $('#mpCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if (c.length !== 4) { sfx.ui('deny'); $('#mpCode').focus(); return; } mpStart(false, c); canvas.requestPointerLock(); }
   else if (go === 'pick') { if (HEROES[pickI] !== H) setHero(pickI); if (started || MP.on || STORY.on) canvas.requestPointerLock(); else showMenu(menuFrom); }
   else showMenu(go);
@@ -6953,7 +7124,7 @@ function frame(dt, draw = true) { // one game frame; split out so arenaDebug.ste
   if (hitstop > 0) { hitstop -= dt; pdt = 0; }
   if (struggle) pdt = 0;
   if (photo && photo.freeze) pdt = 0;
-  if (menuOn) pdt = 0;
+  if (menuOn || LD.on) pdt = 0;
   if (slowmo > 0) slowmo -= dt;
   const edt = pdt * (slowmo > 0 ? 0.25 : 1); // witch time: enemies slow, player full speed
   pt += pdt;
