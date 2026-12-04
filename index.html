@@ -197,7 +197,7 @@
   .a-art.framed{height:72vh;bottom:9vh;clip-path:var(--para);filter:none;box-shadow:inset 0 0 0 6px var(--ink)}
   .a-ghost{position:absolute;bottom:-6vh;left:var(--ax,30vw);font:italic 900 80vh/1 var(--disp);color:var(--ink);opacity:.9;transition:left .5s;animation:c-in .45s both}
   .a-scr{position:absolute;inset:0;display:none;z-index:2}
-  #menu[data-s=title] .a-scr[data-s=title],#menu[data-s=heroes] .a-scr[data-s=heroes],#menu[data-s=controls] .a-scr[data-s=controls],#menu[data-s=squad] .a-scr[data-s=squad],#menu[data-s=mp] .a-scr[data-s=mp]{display:block}
+  #menu[data-s=title] .a-scr[data-s=title],#menu[data-s=heroes] .a-scr[data-s=heroes],#menu[data-s=controls] .a-scr[data-s=controls],#menu[data-s=squad] .a-scr[data-s=squad],#menu[data-s=mp] .a-scr[data-s=mp],#menu[data-s=arena] .a-scr[data-s=arena]{display:block}
   /* title key art (matches the user's image 5): battle scene with a torn top edge behind the nav, cast of 4 cutouts on the left */
   #menu[data-s=title] #mArt{display:none}
   .a-cast{position:absolute;inset:0;z-index:0;pointer-events:none}
@@ -210,8 +210,17 @@
   #menu[data-s=heroes],#menu[data-s=squad]{--ax:2vw}
   #menu[data-s=heroes] .a-art,#menu[data-s=squad] .a-art{max-width:30vw;height:86vh}
   #menu[data-s=controls]{--ax:-80vw}
-  #menu[data-s=mp]{--ax:2vw}
-  .a-mp{position:absolute;right:5vw;top:18vh;width:min(600px,58vw);display:grid;gap:14px;font:italic 800 17px/1.4 var(--disp)}
+  #menu[data-s=mp],#menu[data-s=arena]{--ax:2vw}
+  .a-card.a-mp{max-height:calc(79vh - 90px);overflow:auto}
+  .a-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .a-chip{flex:1 1 150px;text-align:left;padding:9px 16px 10px 12px;border:0;cursor:pointer;color:var(--cr);background:rgba(255,255,255,.09);clip-path:var(--para);font:italic 900 17px/1.15 var(--disp);text-transform:uppercase}
+  .a-chip small{display:block;margin-top:3px;font:italic 700 12px/1.3 var(--disp);text-transform:none;opacity:.75}
+  .a-chip.on{background:var(--or);color:var(--ink)}.a-chip:focus-visible{outline:3px solid var(--cr);outline-offset:-3px}
+  .a-who{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.a-who b{color:var(--or)}
+  .a-who .a-mini{min-height:36px;font-size:18px;padding:0 22px;background:rgba(255,255,255,.14)}
+  #mpBoard .tm{display:flex;justify-content:space-between;gap:18px;font-size:22px}
+  #mpBoard .t0{color:#ff6b6b}#mpBoard .t1{color:#6aa8ff}#mpBoard .me span{text-decoration:underline}
+  .a-card.a-mp{position:absolute;right:5vw;top:15vh;width:min(600px,58vw);display:grid;gap:14px;font:italic 800 17px/1.4 var(--disp)}
   .a-mp p{margin:0}.a-mp label{font-size:13px;letter-spacing:.18em;color:var(--or)}.a-mp small{font-size:13px;opacity:.8}
   .a-mprow{display:flex;gap:12px}.a-mprow input{flex:1;min-width:0;font:italic 400 44px/1 var(--big);letter-spacing:.3em;text-transform:uppercase;padding:6px 16px;color:var(--ink);background:var(--cr);border:0;clip-path:var(--para)}
   .a-mprow input:focus{outline:none;box-shadow:inset 0 0 0 5px var(--or)}
@@ -229,20 +238,21 @@
   .a-tag{position:absolute;right:calc(var(--fx) + 6.1vh);top:86.5vh;margin:0;padding:3px 16px;font:italic 800 14px var(--disp);letter-spacing:.18em;color:var(--cr);background:var(--ink);clip-path:var(--para-s)}
   .a-tag:empty{display:none}
   /* title nav (image 5): one right-hand column, HISTORIA orange and taller, all parallelograms with an icon; cream outline + hard ink shadow on the stack */
-  .a-nav{position:absolute;right:calc(var(--fx) + 6.1vh);top:43.6vh;width:52.6vh;display:flex;flex-direction:column;gap:1.3vh;align-items:stretch;counter-reset:n;
+  .a-nav{position:absolute;right:calc(var(--fx) + 6.1vh);top:40vh;width:52.6vh;display:flex;flex-direction:column;gap:1vh;align-items:stretch;counter-reset:n;
     filter:drop-shadow(3px 0 0 var(--cr)) drop-shadow(-3px 0 0 var(--cr)) drop-shadow(0 3px 0 var(--cr)) drop-shadow(0 -3px 0 var(--cr)) drop-shadow(8px 8px 0 var(--ink))}
   .a-btn{position:relative;display:flex;align-items:center;gap:.25em;font:italic 400 34px/1 var(--big);letter-spacing:.02em;text-transform:uppercase;min-height:64px;padding:0 40px 0 30px;cursor:pointer;color:var(--cr);border:0;clip-path:var(--para);
     background:var(--ink);transition:transform .12s,background .12s,color .12s}
   .a-nav .a-btn{counter-increment:n}
   .a-nav .a-btn::before{content:"0" counter(n);font:italic 800 .42em var(--disp);color:var(--cr)}
   .a-nav .a-btn::after{content:"//";font:italic 800 .5em var(--disp);color:var(--or);margin-right:.2em;order:-1}
-  .a-nav .a-btn{font-size:clamp(30px,6.6vh,72px);min-height:8.7vh;padding:.06em 9vh 0 2.6vh;background:var(--ic) right 3.2vh center/4.2vh no-repeat,var(--ink)}
+  .a-nav .a-btn{font-size:clamp(28px,5.8vh,64px);min-height:7.6vh;padding:.06em 9vh 0 2.6vh;background:var(--ic) right 3.2vh center/4.2vh no-repeat,var(--ink)}
+  .a-nav .a-btn{--ic:none;--ick:none} /* buttons past the 4th have no icon; without a value the whole background is dropped */
   .a-nav .a-btn:nth-child(1){--ic:var(--ick-st);--ick:var(--ick-st)}
   .a-nav .a-btn:nth-child(2){--ic:var(--ic-sw);--ick:var(--ick-sw)}
   .a-nav .a-btn:nth-child(3){--ic:var(--ic-pp);--ick:var(--ick-pp)}
   .a-nav .a-btn:nth-child(4){--ic:var(--ic-ge);--ick:var(--ick-ge)}
   .a-nav .a-btn:hover,.a-nav .a-btn:focus-visible{background:var(--ick) right 3.2vh center/4.2vh no-repeat,var(--or)}
-  .a-nav .a-btn.sun{font-size:clamp(36px,7.8vh,86px);min-height:10vh;background:var(--ick) right 3.2vh center/4.8vh no-repeat,var(--grain),var(--or)}
+  .a-nav .a-btn.sun{font-size:clamp(34px,7vh,80px);min-height:9vh;background:var(--ick) right 3.2vh center/4.8vh no-repeat,var(--grain),var(--or)}
   .a-nav .a-btn.sun:hover,.a-nav .a-btn.sun:focus-visible{background:var(--ick) right 3.2vh center/4.8vh no-repeat,var(--grain),var(--or-hi)}
   .a-nav .a-btn::before{order:-2}
   .a-btn:hover,.a-btn:focus-visible{background:var(--or);color:var(--ink);transform:translateX(-10px);outline:0}
@@ -339,6 +349,7 @@
       <button class="a-btn" data-go="mp" id="mMp">MULTIJUGADOR</button>
       <button class="a-btn" data-go="heroes">HÉROES</button>
       <button class="a-btn sky" data-go="controls">CONTROLES</button>
+      <button class="a-btn" data-go="quit" id="mQuit">SALIR AL MENÚ</button>
     </nav>
     <div class="a-squad" id="mSquad"></div>
   </section>
@@ -347,7 +358,7 @@
     <div class="a-name" id="mName"></div>
     <div class="a-grid" id="mGrid"></div>
     <div class="a-card a-stats" id="mStats"></div>
-    <div class="a-foot"><button class="a-btn ink" data-go="title">VOLVER</button><button class="a-btn sun" data-go="pick">CONFIRMAR</button></div>
+    <div class="a-foot"><button class="a-btn ink" data-go="back">VOLVER</button><button class="a-btn sun" data-go="pick">CONFIRMAR</button></div>
   </section>
   <section class="a-scr" data-s="squad">
     <h1 class="a-h">ELIGE TU ESCUADRÓN</h1>
@@ -355,15 +366,28 @@
     <div class="a-grid" id="mSqGrid"></div>
     <div class="a-foot"><button class="a-btn ink" data-go="title">VOLVER</button><button class="a-btn sun" data-go="begin">COMENZAR</button></div>
   </section>
+  <section class="a-scr" data-s="arena">
+    <h1 class="a-h">ARENA</h1>
+    <div class="a-card a-mp">
+      <p>Práctica libre con dos compañeros. Recorre el mapa que quieras.</p>
+      <label>MAPA</label>
+      <div class="a-chips" data-pick="map"></div>
+      <p class="a-who"></p>
+    </div>
+    <div class="a-foot"><button class="a-btn ink" data-go="title">VOLVER</button><button class="a-btn sun" data-go="arenaGo">JUGAR</button></div>
+  </section>
   <section class="a-scr" data-s="mp">
     <h1 class="a-h">MULTIJUGADOR</h1>
     <div class="a-card a-mp">
-      <p>Todos contra todos en el templo · hasta 4 jugadores · gana el primero a 15 bajas.</p>
-      <p id="mpHero"></p>
+      <p class="a-who"></p>
+      <label>CREA UNA SALA · MAPA</label>
+      <div class="a-chips" data-pick="map"></div>
+      <label>MODO</label>
+      <div class="a-chips" data-pick="mode"></div>
       <button class="a-btn sun" data-go="mpHost">CREAR SALA</button>
-      <label for="mpCode">O ESCRIBE EL CÓDIGO DE UNA SALA</label>
+      <label for="mpCode">O ÚNETE CON EL CÓDIGO DE UN AMIGO</label>
       <div class="a-mprow"><input id="mpCode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"><button class="a-btn" data-go="mpJoin">UNIRSE</button></div>
-      <small>Funciona por internet y en la misma red (LAN). Cada computadora necesita internet para encontrar la sala.</small>
+      <small>Hasta 4 jugadores. Quien crea la sala elige mapa y modo. Funciona por internet y en la misma red (LAN).</small>
     </div>
     <div class="a-foot"><button class="a-btn ink" data-go="title">VOLVER</button></div>
   </section>
@@ -1029,7 +1053,7 @@ function renderFrame() {
   PAINT.uBrushAmt.value = T.brushAmt; PAINT.uFacet.value = T.facet; PAINT.uFacetJitter.value = T.facetJitter; PAINT.uBrushScale.value = T.brushScale; PAINT.uSoft.value = T.termSoft; PAINT.uShadowK.value = clamp(T.shadowK * palK, 0, 1);
   PAINT.uTime.value = performance.now() / 1000; PAINT.uFill.value = T.fillAmt * paintAmb; PAINT.uRim.value = T.rimAmt; PAINT.uSpec.value = T.specAmt; PAINT.uRough.value = T.roughness; PAINT.uRoughMapAmt.value = T.texRough; concTick(); PAINT.uCharRig.value = T.charRig;
   groundStrokes.count = Math.round(STROKES_N * T.strokes); groundStrokes.visible = T.strokes > 0;
-  if (STORY.on) nightFrame(); else if (MP.on) lampFrame();
+  if (STORY.on) nightFrame(); else if (mapOn === 'templo') lampFrame();
   atmoPass.enabled = STORY.on;
   if (!T.paintOn) { renderer.render(scene, camera); return; }
   if (T.paintRes !== paintResOn) { paintResOn = T.paintRes; sizeComposer(); }
@@ -1951,7 +1975,7 @@ function checkBreak(e) {
   sfx.brk(); hitstop = Math.max(hitstop, 0.08); impactFlash(0.3); kick(e, -9);
 }
 function damageEnemy(e, dmg, o) {
-  if (e.dead) return;
+  if (e.dead || (e.remote && mpAlly(e))) return;
   const facing = V(-Math.sin(e.rot), 0, -Math.cos(e.rot)).dot(o.dir) < -0.3;
   // duelist guards frontal melee unless broken, staggered or mid-attack
   if (o.melee && !o.unblockable && e.type === 'duelist' && e.broken <= 0 && e.stagger <= 0 && e.windup <= 0 && facing) {
@@ -6285,24 +6309,60 @@ function door(x, y, z, sx) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.3), doorMat); m.position.set(x, y + 1.15, z); m.rotation.y = -sx * Math.PI / 2; m.receiveShadow = true; scene.add(m);
 }
 
+// ---------- maps and modes: the solo ARENA screen and the multiplayer room pick from the same lists.
+// campo is the open training ground the page starts with; templo is built on demand (buildTemplo). Spawns come in two team halves (A, B).
+// shortcut: maps only ever load campo -> templo (leaving goes through a page reload); add a teardown if a room ever needs to change map
+const MAPS = {
+  campo: { name: 'Campo de entrenamiento', desc: 'Al aire libre: bloques, muros de parkour y cornisas', A: [[0, 6], [-8, 4], [8, 6], [-22, 8], [22, 4]], B: [[-20, -14], [20, -22], [0, -20], [-6, -32], [12, -40]], hill: [0, -12, 5], solo: [0, 6] },
+  templo: { name: 'El Templo', desc: 'Escenario, galerías de dos pisos, pasarelas y torre', build: buildTemplo, A: [[-9, 22], [9, 22], [0, 27], [0, 34], [17, 12, 8.5], [-17, 0, 4.5]], B: [[-10, -12], [10, -12], [0, -27, 1.2], [-17, -12, 8.5], [17, 0, 4.5]], hill: [0, 0, 5.5], solo: [0, 24], dummies: [[0, 12], [-5, -10], [5, -10]] },
+};
+const MODES = {
+  dm: { name: 'Todos contra todos', desc: 'Cada quien por su cuenta', goal: 15 },
+  tdm: { name: 'Por equipos', desc: 'Rojo contra azul, gana quien sume más bajas', goal: 25, teams: true },
+  koth: { name: 'Rey de la colina', desc: 'Domina la zona: 1 punto por segundo', goal: 60, teams: true },
+};
+const TEAM = [{ name: 'ROJO', col: 0xef4444 }, { name: 'AZUL', col: 0x3b82f6 }];
+const PICK = { map: 'templo', mode: 'dm' }; // what the menus have selected
+let mapOn = 'campo';
+function dropFoes() { // every AI enemy, clone and companion goes; remote players stay
+  for (const e of enemies.filter((x) => !x.remote)) { scene.remove(e.group); scene.remove(e.bar); e.arrow?.remove(); enemies.splice(enemies.indexOf(e), 1); }
+  clearClones(); clearAllies();
+}
+function loadMap(id) {
+  if (id === mapOn || !MAPS[id]?.build) return;
+  for (const m of solids.slice(1)) removeBox(m);
+  dropFoes(); mapOn = id; MAPS[id].build();
+}
+function startArena() { // solo practice on the picked map: two companions join in closeMenu; the hall gets a few dummies
+  loadMap(PICK.map); const M = MAPS[mapOn];
+  if (M.dummies && !enemies.length) for (const [x, z] of M.dummies) spawnFoe('dummy', x, z, 0, { drop: 0 }).noRespawn = false;
+  SPAWN.set(M.solo[0], 0, M.solo[1]); P.pos.copy(SPAWN); P.vel.set(0, 0, 0); yaw = 0;
+}
+
 // ---------- MULTIJUGADOR: online arena, peer to peer (WebRTC through PeerJS, loaded on first use). LAN works the same way: the free
 // PeerJS server only introduces the players, then the game traffic goes straight between them. The host is the hub: clients connect
-// to it and it relays every message to the rest (and stamps who sent it). Each player owns its own body (position, hp, death);
-// a hit is sent to the victim, who takes it through hurtPlayer and reports the kill. Remote players are ghosts in enemies[]
-// (e.remote), so every gun, melee move and power that hits enemies hits them too. Free-for-all, up to 4 players, first to MP_GOAL kills.
+// to it and it relays every message to the rest (and stamps who sent it). The host picks map and mode and tells each newcomer (cfg),
+// with its team. Each player owns its own body (position, hp, death); a hit is sent to the victim, who takes it through hurtPlayer and
+// reports the kill. Remote players are ghosts in enemies[] (e.remote), so every gun, melee move and power that hits enemies hits them
+// too; teammates are skipped in damageEnemy. King of the hill is counted by the host, once a second.
 // shortcut: hits are decided by the shooter (fine among friends), upgrade to host-checked hits if strangers ever play
-const MP = { on: false, host: false, peer: null, conns: new Map(), code: '', ghosts: new Map(), score: {}, lastBy: null, lastByT: -9, sendT: 0, over: false, status: '' };
-const MP_GOAL = 15, MP_MAX = 4, MP_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const MP_SPAWNS = [[-9, 22], [9, 22], [-10, -12], [10, -12], [0, -27, 1.2], [-17, 0, 4.5], [17, 0, 4.5], [-17, -12, 8.5], [17, 12, 8.5], [0, 27], [0, 34]];
+const MP = { on: false, host: false, ready: false, peer: null, conns: new Map(), code: '', map: 'templo', mode: 'dm', team: 0, teamOf: new Map(), teams: [0, 0],
+  ghosts: new Map(), score: {}, lastBy: null, lastByT: -9, sendT: 0, hillT: 0, hill: null, over: false, status: '' };
+const MP_MAX = 4, MP_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const r2 = (v) => Math.round(v * 100) / 100, v3 = (p) => [r2(p.x), r2(p.y), r2(p.z)];
 const mpMe = () => MP.peer?.id;
+const mpTeams = () => !!MODES[MP.mode].teams;
+const mpAlly = (e) => mpTeams() && e.team === MP.team;
 function mpSend(m, skip) { m.from ??= mpMe(); for (const [id, c] of MP.conns) if (id !== skip && c.open) c.send(m); }
-function mpSpawn() { const s = MP_SPAWNS[Math.floor(Math.random() * MP_SPAWNS.length)]; SPAWN.set(s[0], s[2] || 0, s[1]); }
+function mpSpawn() { const M = MAPS[mapOn], L = mpTeams() ? (MP.team ? M.B : M.A) : M.A.concat(M.B), s = L[Math.floor(Math.random() * L.length)]; SPAWN.set(s[0], s[2] || 0, s[1]); }
 function mpBoard() {
   const b = $('#mpBoard'); b.style.display = MP.on ? 'block' : 'none'; if (!MP.on) return;
-  const me = mpMe(), rows = [[me, 'Tú · ' + H.name], ...[...MP.ghosts].map(([id, e]) => [id, e.h.name])];
+  const me = mpMe(), Md = MODES[MP.mode], T2 = MP.ready && Md.teams, tm = (id) => (id === me ? MP.team : MP.ghosts.get(id)?.team ?? 0);
+  const rows = [[me, 'Tú · ' + H.name], ...[...MP.ghosts].map(([id, e]) => [id, e.h.name])];
   rows.sort((p, q) => (MP.score[q[0]] || 0) - (MP.score[p[0]] || 0));
-  b.innerHTML = '<small></small>' + rows.map(([id, n]) => `<div${id === me ? ' class="me"' : ''}><span>${n}</span><b>${MP.score[id] || 0}</b></div>`).join('') + `<small>primero a ${MP_GOAL} bajas</small>`;
+  b.innerHTML = '<small></small>' + (T2 ? `<div class="tm"><b class="t0">ROJO ${MP.teams[0]}</b><b class="t1">${MP.teams[1]} AZUL</b></div>` : '') +
+    rows.map(([id, n]) => `<div class="${id === me ? 'me' : ''}${T2 ? ' t' + tm(id) : ''}"><span>${n}</span><b>${MP.score[id] || 0}</b></div>`).join('') +
+    (MP.ready ? `<small>${Md.name} · ${MAPS[MP.map].name} · a ${Md.goal}${MP.mode === 'koth' ? ' puntos' : ' bajas'}${T2 ? ' · tu equipo: ' + TEAM[MP.team].name : ''}</small>` : '');
   b.firstChild.textContent = MP.status;
 }
 function mpGhost(id, hero) {
@@ -6311,11 +6371,16 @@ function mpGhost(id, hero) {
   if (e && e.id === h.id) return e;
   if (e) mpDrop(id); // they switched hero: a new body
   e = newEnemy('dummy', 0, -200);
-  Object.assign(e, { remote: true, pid: id, id: h.id, h, noRespawn: true, net: { p: V(0, -200, 0), r: 0, an: 'Idle_Loop', sp: 1, hi: 0 } });
+  Object.assign(e, { remote: true, pid: id, id: h.id, h, team: 0, noRespawn: true, net: { p: V(0, -200, 0), r: 0, an: 'Idle_Loop', sp: 1, hi: 0 } });
   e.mat.color.set(h.color); e.tele.material.map = dotTex;
   e.arrow = document.createElement('div'); e.arrow.className = 'arrow'; $('#ui').append(e.arrow); // updateHud expects one on every enemy
   if (BASE) { makeActor(e, h.color); skinAlly(e); }
   enemies.push(e); MP.ghosts.set(id, e); mpBoard(); return e;
+}
+function mpTeamRing(e, team) { // team modes: a ring at the feet in the team colour
+  e.team = team; if (!mpTeams()) return;
+  if (!e.tring) { e.tring = flatMesh(new THREE.RingGeometry(0.55, 0.78, 32), 0xffffff, 0.9); e.group.add(e.tring); e.tring.position.set(0, 0.06, 0); }
+  e.tring.material.color.set(TEAM[team].col);
 }
 function mpDrop(id) {
   const e = MP.ghosts.get(id); if (!e) return;
@@ -6330,7 +6395,7 @@ function mpGhostTick(e, dt) { // called from updateEnemies instead of the AI: gl
 }
 function mpHit(e, dmg, o) { mpSend({ t: 'hit', to: e.pid, d: Math.round(dmg), dir: [r2(o.dir.x), r2(o.dir.z)], k: r2(o.knock || 0), l: r2(o.launch || 0) }); }
 function mpHurt(m, e) {
-  if (P.downT > 0 || iframes > 0 || MP.over || !Array.isArray(m.dir)) return; // a dodge (i-frames) dodges players too
+  if (P.downT > 0 || iframes > 0 || MP.over || !Array.isArray(m.dir) || (e && mpAlly(e))) return; // a dodge (i-frames) dodges players too
   MP.lastBy = m.from; MP.lastByT = pt;
   const k = +m.k || 0, d = V(+m.dir[0] || 0, 0, +m.dir[1] || 0).multiplyScalar(clamp(k / 6, 0, 2));
   hurtPlayer(clamp(+m.d || 0, 0, 400), k > 0 ? d : null, e ? e.pos.clone() : null);
@@ -6341,23 +6406,63 @@ function mpDied() { // from hurtPlayer: report the kill, then hurtPlayer gets us
   mpSend({ t: 'k', k, v: mpMe() }); mpKill(k, mpMe()); mpSpawn();
 }
 function mpKill(k, v) {
-  if (MP.over) return;
-  const me = mpMe(), nm = (id) => (id === me ? 'Tú' : MP.ghosts.get(id)?.h.name || 'Alguien');
-  if (k && k !== v && (k === me || MP.ghosts.has(k))) MP.score[k] = (MP.score[k] || 0) + 1;
-  if (k === me && v !== me) { hitmarker('kill'); sfx.kill(); }
-  const line = !k || k === v ? (v === me ? 'Caíste' : `${nm(v)} cayó`) : k === me ? `Eliminaste a ${nm(v)}` : v === me ? `${nm(k)} te eliminó` : `${nm(k)} eliminó a ${nm(v)}`;
-  story.toast(line, k === me && v !== me ? '+1 baja' : '');
+  if (MP.over || !MP.ready) return;
+  const me = mpMe(), nm = (id) => (id === me ? 'Tú' : MP.ghosts.get(id)?.h.name || 'Alguien'), tm = (id) => (id === me ? MP.team : MP.ghosts.get(id)?.team);
+  const real = !!k && k !== v && (k === me || MP.ghosts.has(k));
+  if (real) MP.score[k] = (MP.score[k] || 0) + 1;
+  if (real && MP.mode === 'tdm' && tm(k) != null && tm(k) !== tm(v)) MP.teams[tm(k)]++;
+  if (real && k === me) { hitmarker('kill'); sfx.kill(); }
+  const line = !real ? (v === me ? 'Caíste' : `${nm(v)} cayó`) : k === me ? `Eliminaste a ${nm(v)}` : v === me ? `${nm(k)} te eliminó` : `${nm(k)} eliminó a ${nm(v)}`;
+  story.toast(line, real && k === me ? '+1 baja' : '');
   mpBoard();
-  if (k && MP.score[k] >= MP_GOAL) {
-    MP.over = true; story.toast(k === me ? '¡GANASTE!' : `GANÓ ${nm(k).toUpperCase()}`, 'Nueva ronda en 8 segundos', 8);
-    setTimeout(() => { MP.score = {}; MP.over = false; mpSpawn(); P.pos.copy(SPAWN); P.vel.set(0, 0, 0); P.hp = P.maxHp; mpBoard(); }, 8000);
-  }
+  if (real && MP.mode === 'dm' && MP.score[k] >= MODES.dm.goal) mpWin(k === me ? '¡GANASTE!' : `GANÓ ${nm(k).toUpperCase()}`);
+  if (MP.mode === 'tdm') mpTeamWin();
+}
+function mpTeamWin() { const w = MP.teams.findIndex((s) => s >= MODES[MP.mode].goal); if (w >= 0) mpWin(w === MP.team ? '¡TU EQUIPO GANA!' : `GANA EL EQUIPO ${TEAM[w].name}`); }
+function mpWin(text) {
+  if (MP.over) return; MP.over = true; story.toast(text, 'Nueva ronda en 8 segundos', 8);
+  setTimeout(() => { MP.score = {}; MP.teams = [0, 0]; MP.over = false; mpSpawn(); P.pos.copy(SPAWN); P.vel.set(0, 0, 0); P.hp = P.maxHp; mpHillPaint(-1); mpBoard(); }, 8000);
+}
+// king of the hill: a ring and a see-through wall on the map's hill, painted by who holds it
+const HILL_COL = { '-1': 0xffffff, 0: TEAM[0].col, 1: TEAM[1].col, 2: 0xffd23f }; // nobody, red, blue, contested
+function mpHillMake() {
+  const [x, z, r] = MAPS[mapOn].hill;
+  const ring = flatMesh(new THREE.RingGeometry(r - 0.35, r, 64), 0xffffff, 0.85); ring.position.set(x, 0.07, z);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 4, 48, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
+  wall.position.set(x, 2, z); scene.add(wall);
+  MP.hill = { x, z, r, ring, wall };
+}
+function mpHillPaint(o) { if (MP.hill) for (const m of [MP.hill.ring, MP.hill.wall]) m.material.color.set(HILL_COL[o] ?? 0xffffff); }
+function mpHillTick(dt) { // host only: once a second, a team alone on the hill scores a point
+  if ((MP.hillT += dt) < 1 || MP.over) return; MP.hillT = 0;
+  const h = MP.hill, on = new Set(), inside = (p) => Math.hypot(p.x - h.x, p.z - h.z) < h.r && p.y < 3;
+  if (!(P.downT > 0) && inside(P.pos)) on.add(MP.team);
+  for (const e of MP.ghosts.values()) if (!e.dead && inside(e.net.p)) on.add(e.team);
+  const o = on.size === 0 ? -1 : on.size > 1 ? 2 : [...on][0];
+  if (o === 0 || o === 1) MP.teams[o]++;
+  mpSend({ t: 'hill', s: MP.teams, o }); mpHill(MP.teams, o);
+}
+function mpHill(s, o) { MP.teams = [s[0] | 0, s[1] | 0]; mpHillPaint(o); mpBoard(); mpTeamWin(); }
+function mpReady() { // the map and the mode are known (host: its own pick; client: the host's cfg)
+  MP.ready = true; loadMap(MP.map); dropFoes();
+  if (MP.mode === 'koth') mpHillMake();
+  mpSpawn(); P.pos.copy(SPAWN); P.vel.set(0, 0, 0); P.hp = P.maxHp; yaw = 0;
+  mpBoard();
 }
 function mpOn(m) {
   const id = m.from; if (!id || id === mpMe()) return;
+  if (m.t === 'cfg') {
+    if (MP.host || MP.ready || !MAPS[m.map] || !MODES[m.mode]) return;
+    Object.assign(MP, { map: m.map, mode: m.mode, team: m.team === 1 ? 1 : 0, status: `SALA ${MP.code} · conectado` });
+    if (Array.isArray(m.teams)) MP.teams = [m.teams[0] | 0, m.teams[1] | 0];
+    for (const k of Object.keys(m.score || {})) if (typeof m.score[k] === 'number') MP.score[k] = m.score[k];
+    mpReady(); return;
+  }
+  if (!MP.ready) return;
   if (m.t === 's') {
     if (!Array.isArray(m.p) || m.p.length !== 3) return;
-    const e = mpGhost(id, m.h), n = e.net;
+    const e = mpGhost(id, m.h), n = e.net, team = m.tm === 1 ? 1 : 0;
+    if (e.team !== team || (mpTeams() && !e.tring)) mpTeamRing(e, team);
     n.p.set(+m.p[0] || 0, +m.p[1] || 0, +m.p[2] || 0); n.r = +m.r || 0; n.an = String(m.an || 'Idle_Loop'); n.sp = +m.sp || 1; n.hi = +m.hi || 0;
     e.maxHp = Math.max(1, +m.mh || 200); e.hp = clamp(+m.hp || 0, 0, e.maxHp); e.dead = !!m.dd; return;
   }
@@ -6366,19 +6471,29 @@ function mpOn(m) {
   else if (m.t === 'sh') { if (e && Array.isArray(m.a) && Array.isArray(m.b)) { tracer(V(...m.a.map(Number)), V(...m.b.map(Number)), +m.c || 0xfff1a8); play(SHOT_SND[e.id] || 'shot_rifle', clamp(1 - e.pos.distanceTo(P.pos) / 70, 0.08, 1) * 0.7); } }
   else if (m.t === 'hit') { if (m.to === mpMe()) mpHurt(m, e); }
   else if (m.t === 'k') mpKill(m.k ?? null, m.v);
+  else if (m.t === 'hill') { if (!MP.host && Array.isArray(m.s)) mpHill(m.s, +m.o); }
   else if (m.t === 'bye') mpDrop(m.who);
   else if (m.t === 'full') { MP.status = `La sala ${MP.code} está llena (${MP_MAX} jugadores)`; story.toast('Multijugador', MP.status, 6); mpBoard(); }
 }
 function mpConn(c) {
   if (MP.host && MP.conns.size >= MP_MAX - 1) { c.on('open', () => { c.send({ t: 'full', from: mpMe() }); setTimeout(() => c.close(), 500); }); return; }
-  c.on('open', () => { MP.conns.set(c.peer, c); MP.status = MP.host ? `SALA ${MP.code} · ${MP.conns.size + 1} jugadores` : `SALA ${MP.code} · conectado`; mpBoard(); });
+  c.on('open', () => {
+    MP.conns.set(c.peer, c);
+    if (MP.host) { // the newcomer goes to the smaller team and learns the map, the mode and the score so far
+      const n = [0, 0]; n[MP.team]++; for (const t of MP.teamOf.values()) n[t]++;
+      const team = n[0] <= n[1] ? 0 : 1; MP.teamOf.set(c.peer, team);
+      c.send({ t: 'cfg', from: mpMe(), map: MP.map, mode: MP.mode, team, teams: MP.teams, score: MP.score });
+      MP.status = `SALA ${MP.code} · ${MP.conns.size + 1} jugadores`;
+    } else MP.status = `SALA ${MP.code} · recibiendo la partida…`;
+    mpBoard();
+  });
   c.on('data', (m) => {
     if (!m || typeof m !== 'object') return;
     if (MP.host) { m.from = c.peer; mpSend(m, c.peer); } // the hub: stamp the sender, pass it on
     mpOn(m);
   });
   c.on('close', () => {
-    MP.conns.delete(c.peer); mpDrop(c.peer);
+    MP.conns.delete(c.peer); MP.teamOf.delete(c.peer); mpDrop(c.peer);
     if (MP.host) { mpSend({ t: 'bye', who: c.peer }); MP.status = `SALA ${MP.code} · ${MP.conns.size + 1} jugadores`; }
     else { MP.status = 'Se perdió la conexión con la sala'; story.toast('Sin conexión', 'El anfitrión salió de la sala', 6); for (const id of [...MP.ghosts.keys()]) mpDrop(id); }
     mpBoard();
@@ -6387,11 +6502,7 @@ function mpConn(c) {
 async function mpStart(host, code) {
   if (MP.on) return;
   Object.assign(MP, { on: true, host, code, status: host ? `SALA ${code} · abriendo…` : `Buscando la sala ${code}…` });
-  // clear the arena (the floor stays), then the hall
-  for (const m of solids.slice(1)) removeBox(m);
-  for (const e of enemies) { scene.remove(e.group); scene.remove(e.bar); e.arrow && e.arrow.remove(); }
-  enemies.length = 0; clearClones(); clearAllies();
-  buildTemplo(); mpSpawn(); P.pos.copy(SPAWN); P.vel.set(0, 0, 0); yaw = 0; mpBoard();
+  if (host) { MP.map = PICK.map; MP.mode = PICK.mode; mpReady(); } else { dropFoes(); mpBoard(); } // a client waits for the host's cfg
   try {
     const mod = await import('https://esm.sh/peerjs@1.5.4'), Peer = mod.Peer || mod.default;
     const peer = (MP.peer = new Peer(host ? 'sunburnt-arena-' + code : undefined));
@@ -6406,10 +6517,12 @@ async function mpStart(host, code) {
     });
   } catch (err) { console.warn('peerjs load failed', err); MP.status = 'No se pudo cargar la red: ¿hay internet?'; story.toast('Multijugador', MP.status, 6); mpBoard(); }
 }
-function mpFrame(dt) { // our state to everyone, 20 times a second
-  if (!MP.on || !MP.conns.size || (MP.sendT -= dt) > 0) return;
+function mpFrame(dt) { // our state to everyone, 20 times a second; the host also counts the hill
+  if (!MP.on || !MP.ready) return;
+  if (MP.host && MP.hill) mpHillTick(dt);
+  if (!MP.conns.size || (MP.sendT -= dt) > 0) return;
   MP.sendT = 0.05; const A = P.actor;
-  mpSend({ t: 's', h: H.id, p: v3(P.pos), r: r2(P.group.rotation.y), an: A?.baseN, sp: r2(A?.baseA?.timeScale ?? 1), hi: r2(A?.hip || 0), hp: Math.round(P.hp), mh: P.maxHp, dd: P.downT > 0 ? 1 : 0 });
+  mpSend({ t: 's', h: H.id, tm: MP.team, p: v3(P.pos), r: r2(P.group.rotation.y), an: A?.baseN, sp: r2(A?.baseA?.timeScale ?? 1), hi: r2(A?.hip || 0), hp: Math.round(P.hp), mh: P.maxHp, dd: P.downT > 0 ? 1 : 0 });
 }
 addEventListener('pagehide', () => MP.peer?.destroy());
 // ---------- NOX SOUND pack (snd/nox, converted to 16-bit mono WAV; index.json lists every file) ----------
@@ -6673,7 +6786,7 @@ const hexOf = (c) => '#' + c.toString(16).padStart(6, '0');
 const lumOf = (c) => [c >> 16, (c >> 8) & 255, c & 255].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const heroVars = (c) => { const dark = lumOf(c) < 0.2; return `--hc:${hexOf(c)};--hon:var(${dark ? '--a-paper' : '--a-ink'});--hlit:${dark ? 'var(--a-paper)' : hexOf(c)}`; };
 const menu = $('#menu');
-let menuOn = false, started = false, pickI = 0;
+let menuOn = false, started = false, pickI = 0, menuFrom = 'title'; // menuFrom: the screen HÉROES returns to
 const faceHtml = (h, i, on) => `<button class="a-face${on ? ' on' : ''}" data-i="${i}" style="${heroVars(h.color)}">${FACE[h.id] ? `<img src="textures/chars/${FACE[h.id]}" alt="">` : `<b>${h.name.split(' ').pop()[0]}</b>`}<span>${h.name.split(' ').pop()}</span></button>`;
 function drawMenu() {
   const h = HEROES[pickI];
@@ -6686,13 +6799,22 @@ function drawMenu() {
     STAT_BARS.map(([lab, k]) => `<div class="a-bar">${lab}<i style="--v:${Math.max(12, 100 * HT[h.id][k] / Math.max(...HEROES.map((o) => HT[o.id][k])))}%"></i></div>`).join('') +
     `<div class="a-kit"><span>ARMA</span>${h.gun}<span>CUERPO A CUERPO</span>${h.melee}</div><div class="a-abil"><i>E</i>${h.E}</div><div class="a-abil x"><i>X</i>${h.X}</div>`;
 }
+function drawPicks() { // map and mode chips on the ARENA and MULTIJUGADOR screens
+  for (const el of menu.querySelectorAll('.a-chips')) {
+    const k = el.dataset.pick, L = k === 'map' ? MAPS : MODES;
+    el.innerHTML = Object.entries(L).map(([id, o]) => `<button class="a-chip${PICK[k] === id ? ' on' : ''}" data-pk="${k}:${id}" aria-pressed="${PICK[k] === id}">${o.name}<small>${o.desc}</small></button>`).join('');
+  }
+}
 function showMenu(s) {
+  if (s === 'heroes' && menuOn && menu.dataset.s !== 'heroes') menuFrom = menu.dataset.s;
   menuOn = true; menu.dataset.s = s; document.body.classList.add('menu-on');
   if (s === 'title') pickI = HEROES.indexOf(H);
   if (s === 'squad') drawSquad();
   $('#mTag').textContent = STORY.on ? 'MISIÓN 1 // MERCADO DE OLOCUILTA' : MP.on ? `MULTIJUGADOR // SALA ${MP.code}` : started ? 'PAUSA // ENLACE ESTABLE' : 'ARENA // HERO SHOOTER';
-  $('#mPlay').textContent = started || MP.on ? 'REANUDAR' : 'ARENA'; $('#mStory').style.display = $('#mMp').style.display = STORY.on || MP.on ? 'none' : '';
-  if (s === 'mp') $('#mpHero').textContent = `Juegas con ${H.name}. Cámbialo en HÉROES antes de entrar, o con H en partida.`;
+  const live = started || MP.on || STORY.on; // paused: resume, heroes, controls and leave; nothing that starts another game
+  $('#mPlay').textContent = live ? 'REANUDAR' : 'ARENA'; $('#mStory').style.display = $('#mMp').style.display = live ? 'none' : ''; $('#mQuit').style.display = live ? '' : 'none';
+  for (const w of menu.querySelectorAll('.a-who')) w.innerHTML = `<span>Héroe: <b>${H.name}</b></span><button class="a-btn ink a-mini" data-go="heroes">CAMBIAR</button>`;
+  drawPicks();
   drawMenu();
 }
 // teammates: anyone but you and General Isma (he waits in the car park)
@@ -6712,10 +6834,13 @@ function menuAct(go) {
   audio().resume(); sfx.ui(go === 'play' || go === 'pick' ? 'start' : go === 'title' ? 'back' : 'next');
   if (go === 'story') { squadPick = defaultSquad(); showMenu('squad'); }
   else if (go === 'begin') { if (squadPick.length < 2) { sfx.ui('deny'); return; } STORY.squad = squadPick; startStory(); canvas.requestPointerLock(); }
-  else if (go === 'play') canvas.requestPointerLock();
+  else if (go === 'play') { if (started || MP.on || STORY.on) canvas.requestPointerLock(); else showMenu('arena'); }
+  else if (go === 'arenaGo') { startArena(); canvas.requestPointerLock(); }
+  else if (go === 'quit') location.reload();
+  else if (go === 'back') showMenu(menuFrom);
   else if (go === 'mpHost') { let c = ''; for (let i = 0; i < 4; i++) c += MP_CODE[Math.floor(Math.random() * MP_CODE.length)]; mpStart(true, c); canvas.requestPointerLock(); }
   else if (go === 'mpJoin') { const c = $('#mpCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if (c.length !== 4) { sfx.ui('deny'); $('#mpCode').focus(); return; } mpStart(false, c); canvas.requestPointerLock(); }
-  else if (go === 'pick') { if (HEROES[pickI] !== H) setHero(pickI); canvas.requestPointerLock(); }
+  else if (go === 'pick') { if (HEROES[pickI] !== H) setHero(pickI); if (started || MP.on || STORY.on) canvas.requestPointerLock(); else showMenu(menuFrom); }
   else showMenu(go);
 }
 let hoverB = null; // hover sound once per button
@@ -6723,6 +6848,8 @@ menu.addEventListener('pointerover', (e) => { const b = e.target.closest('[data-
 menu.addEventListener('click', (e) => {
   const sq = e.target.closest('[data-a]');
   if (sq) { const id = HEROES[+sq.dataset.a].id; squadPick = squadPick.includes(id) ? squadPick.filter((x) => x !== id) : squadPick.concat(id).slice(-2); sfx.ui('blip'); drawSquad(); return; }
+  const pk = e.target.closest('[data-pk]');
+  if (pk) { const [k, v] = pk.dataset.pk.split(':'); PICK[k] = v; audio().resume(); sfx.ui('blip'); drawPicks(); return; }
   const b = e.target.closest('[data-go],[data-i]'); if (!b) return;
   if (b.dataset.i) { pickI = +b.dataset.i; audio().resume(); sfx.ui('blip'); if (menu.dataset.s === 'title') menuAct('heroes'); else drawMenu(); return; }
   menuAct(b.dataset.go);
@@ -6733,8 +6860,8 @@ function menuKey(code) {
   if (s === 'heroes' && (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD')) {
     pickI = (pickI + (code === 'ArrowLeft' || code === 'KeyA' ? -1 : 1) + HEROES.length) % HEROES.length; sfx.ui('blip'); drawMenu();
   }
-  if (code === 'Enter') menuAct(s === 'heroes' ? 'pick' : s === 'squad' ? 'begin' : s === 'mp' ? 'mpJoin' : 'play');
-  if ((code === 'Escape' || code === 'Backspace') && s !== 'title') menuAct('title');
+  if (code === 'Enter') menuAct(s === 'heroes' ? 'pick' : s === 'squad' ? 'begin' : s === 'mp' ? 'mpJoin' : s === 'arena' ? 'arenaGo' : 'play');
+  if ((code === 'Escape' || code === 'Backspace') && s !== 'title') menuAct(s === 'heroes' ? 'back' : 'title');
 }
 $('#mKeys').innerHTML = KEYS.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('');
 
