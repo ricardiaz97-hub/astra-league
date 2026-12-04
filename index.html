@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sunburnt Arena</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700;1,800;1,900&family=Barlow:wght@500;600;700&display=swap">
 <style>
@@ -118,8 +118,6 @@
   @keyframes dd{0%{opacity:1}100%{opacity:0}}
   #photoHint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);font:italic 700 15px var(--disp);letter-spacing:.04em;color:var(--cr);background:var(--ink);padding:8px 20px;clip-path:var(--para);display:none;transition:opacity .6s;pointer-events:none;white-space:nowrap}
   #slow{position:absolute;inset:0;background:radial-gradient(transparent 50%,rgba(242,106,27,.4));opacity:0;transition:opacity .15s}
-  #help{position:absolute;left:16px;top:12px;max-width:min(860px,calc(100vw - 32px));font:500 12px/1.55 var(--body);color:var(--cr2);padding:10px 22px}
-  #help b{font:italic 800 13px var(--disp);color:var(--or);letter-spacing:.06em}
   #credit{display:none;position:absolute;right:12px;top:10px;font:600 11px var(--disp);letter-spacing:.08em;color:var(--mute)}
   #tune{position:fixed;z-index:10;right:0;top:0;bottom:0;width:340px;overflow:auto;background:rgba(28,20,16,.95);color:var(--cr);font:13px var(--disp);padding:10px 14px;display:none;pointer-events:auto}
   #tune h3{margin:4px 0 8px}#tune h3 small{opacity:.6;font-weight:400}
@@ -134,7 +132,6 @@
   #obj{position:absolute;left:24px;top:20px;max-width:min(420px,60vw);display:none}
   #obj .brush{margin-bottom:6px;font-size:18px}
   #obj p{margin:4px 0 0;padding:6px 22px 7px 14px;font:600 16px/1.35 var(--body);color:var(--cr);background:var(--ink);clip-path:var(--para-s);display:table}
-  body.story #help{display:none}
   #civ{position:absolute;left:24px;top:104px;display:none;font:italic 800 15px var(--disp);letter-spacing:.14em;padding:5px 20px 5px 14px;color:var(--cr);background:var(--ink);clip-path:var(--para-s);box-shadow:inset 5px 0 0 var(--red);text-shadow:none}
   #civ b{color:var(--cr);font-size:22px;font-weight:900;margin-left:4px}#civ.lost{animation:c-alert .5s steps(2) 3}
   @keyframes c-alert{50%{background:var(--red)}}
@@ -197,9 +194,9 @@
   .a-art.framed{height:72vh;bottom:9vh;clip-path:var(--para);filter:none;box-shadow:inset 0 0 0 6px var(--ink)}
   .a-ghost{position:absolute;bottom:-6vh;left:var(--ax,30vw);font:italic 900 80vh/1 var(--disp);color:var(--ink);opacity:.9;transition:left .5s;animation:c-in .45s both}
   .a-scr{position:absolute;inset:0;display:none;z-index:2}
-  #menu[data-s=title] .a-scr[data-s=title],#menu[data-s=heroes] .a-scr[data-s=heroes],#menu[data-s=controls] .a-scr[data-s=controls],#menu[data-s=squad] .a-scr[data-s=squad],#menu[data-s=mp] .a-scr[data-s=mp],#menu[data-s=arena] .a-scr[data-s=arena]{display:block}
+  #menu[data-s=title] .a-scr[data-s=title],#menu[data-s=heroes] .a-scr[data-s=heroes],#menu[data-s=controls] .a-scr[data-s=controls],#menu[data-s=squad] .a-scr[data-s=squad],#menu[data-s=mp] .a-scr[data-s=mp],#menu[data-s=arena] .a-scr[data-s=arena],#menu[data-s=device] .a-scr[data-s=device]{display:block}
   /* title key art (matches the user's image 5): battle scene with a torn top edge behind the nav, cast of 4 cutouts on the left */
-  #menu[data-s=title] #mArt{display:none}
+  #menu[data-s=title] #mArt,#menu[data-s=device] #mArt{display:none}
   .a-cast{position:absolute;inset:0;z-index:0;pointer-events:none}
   .a-cast i{position:absolute;background:center top/contain no-repeat;filter:drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(10px 8px 0 rgba(28,20,16,.75));animation:c-in .5s cubic-bezier(.2,.8,.2,1) both}
   .a-cast .c1{left:calc(var(--fx) - 3.5vh);top:-1.8vh;height:102vh;aspect-ratio:1023/1447;background-image:url(textures/menu/cast-chica.webp)}
@@ -227,6 +224,8 @@
   #mpBoard{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:none;min-width:240px;padding:8px 30px 10px 22px;color:var(--cr);font:italic 800 16px/1.5 var(--disp)}
   #mpBoard div{display:flex;justify-content:space-between;gap:22px}#mpBoard .me{color:var(--or)}
   #mpBoard small{display:block;font-size:11px;letter-spacing:.16em;color:var(--or)}
+  #mpBoard .mpc{display:inline-block;margin:0 0 4px;padding:2px 18px 1px 12px;background:var(--or);color:var(--ink);clip-path:var(--para-s);font:italic 900 14px/1.4 var(--disp);letter-spacing:.14em}
+  #mpBoard .mpc b{font-size:20px;letter-spacing:.22em}
   .a-scr>*,.a-nav>*{animation:c-in .4s cubic-bezier(.2,.8,.2,1) both}
   .a-nav>:nth-child(2){animation-delay:50ms}.a-nav>:nth-child(3){animation-delay:100ms}.a-nav>:nth-child(4){animation-delay:150ms}
   .a-logo{position:absolute;right:calc(var(--fx) + 11.5vh);top:6vh;margin:0;padding:0 16px 14px 0;font:italic 400 clamp(90px,22vh,260px)/.86 var(--big);letter-spacing:.005em;color:var(--ink);text-shadow:7px 7px 0 var(--or);transform:rotate(-6deg);transform-origin:right top;-webkit-mask:var(--distress) 0 0/200px 200px;mask:var(--distress) 0 0/200px 200px}
@@ -329,9 +328,68 @@
   .l-err .a-btn.ink{background:var(--cr);color:var(--ink)}
   .l-err .a-btn{display:inline-flex;font-size:28px;min-height:56px;margin:0 12px 8px 0;padding:0 34px 0 26px}
   @media (prefers-reduced-motion:reduce){#load *,#menu *,#menu *::before,#menu *::after,#ult{animation:none!important;transition:none!important}}
+  /* device picker (first start) and CELULAR touch controls; body.touch = the player picked CELULAR */
+  .a-dev{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;gap:4vw;filter:drop-shadow(6px 6px 0 var(--ink))}
+  .a-dev .a-btn{flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;width:min(38vw,420px);min-height:min(34vh,220px);padding:0 44px 0 34px;font-size:clamp(40px,7vh,72px)}
+  .a-dev .a-btn small{font:600 clamp(13px,2.2vh,17px)/1.3 var(--body);text-transform:none;letter-spacing:0;color:inherit;opacity:.85}
+  .a-dev .a-btn.sun{font-size:clamp(40px,7vh,72px);min-height:min(34vh,220px)}
+  @media (orientation:portrait){.a-dev{flex-direction:column;gap:5vh}.a-dev .a-btn{width:82vw;min-height:20vh;font-size:clamp(34px,10vw,56px)}.a-dev .a-btn.sun{font-size:clamp(34px,10vw,56px);min-height:20vh}.a-scr .a-devnote{font-size:14px}}
+  .a-devnote{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);margin:0;font:italic 800 clamp(15px,2.6vh,20px) var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--cr);background:var(--ink);padding:6px 22px;clip-path:var(--para-s);white-space:nowrap}
+  #touch,#rotate{display:none}
+  body.touch #touch{display:block;position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--sr:max(14px,env(safe-area-inset-right));--sl:max(14px,env(safe-area-inset-left))}
+  body.touch.menu-on #touch,body.touch.cine #touch > *{display:none}
+  body.touch.cine::after{content:'TOCA // SALTAR'}
+  body.touch canvas{touch-action:none}
+  #touch button{position:absolute;display:grid;place-items:center;width:var(--s,64px);height:var(--s,64px);padding:0;border:0;clip-path:var(--oct);background:rgba(28,20,16,.62);box-shadow:inset 0 0 0 3px var(--cr);color:var(--cr);font:italic 900 15px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase;touch-action:none}
+  #touch button.on{background:var(--or);color:var(--ink)}
+  #touch .t-fire{--s:112px;right:calc(var(--sr) + 18px);bottom:26px;background:rgba(242,106,27,.78);color:var(--ink);font-size:19px}
+  #touch .t-fire.on{background:var(--or-hi)}
+  #touch .t-jump{--s:78px;right:calc(var(--sr) + 150px);bottom:18px;font-size:17px}
+  #touch .t-dash{--s:66px;right:calc(var(--sr) + 146px);bottom:108px}
+  #touch .t-mel{--s:62px;right:calc(var(--sr) + 74px);bottom:150px}
+  #touch .t-par{--s:56px;right:calc(var(--sr) + 4px);bottom:150px}
+  #touch .t-e,#touch .t-x{--s:62px;right:calc(var(--sr) + 240px);font-size:26px;box-shadow:inset 0 0 0 3px var(--or)}
+  #touch .t-e{bottom:22px}
+  #touch .t-x{bottom:96px}
+  #touch .t-sm{--s:48px;font-size:13px}
+  #touch .t-rl{right:calc(var(--sr) + 10px);bottom:218px;font-size:20px}
+  #touch .t-sw{right:calc(var(--sr) + 70px);bottom:220px}
+  #touch .t-t{right:calc(var(--sr) + 216px);bottom:172px;font-size:20px}
+  #touch .t-pause{--s:46px;top:max(10px,env(safe-area-inset-top));right:var(--sr);bottom:auto;font-size:18px;letter-spacing:-.05em}
+  #tStick{position:absolute;left:calc(var(--sl) + 70px);bottom:70px;width:124px;height:124px;margin:0 0 -62px -62px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(243,230,204,.55);background:rgba(28,20,16,.3);pointer-events:none}
+  #tStick.on{box-shadow:inset 0 0 0 3px var(--cr)}
+  #tStick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--or);box-shadow:inset 0 0 0 3px var(--ink)}
+  body.touch #credit,body.touch #photoHint{display:none!important}
+  body.touch #hp{top:max(10px,env(safe-area-inset-top));bottom:auto;left:var(--sl,14px);width:230px;transform:scale(.85);transform-origin:0 0}
+  body.touch #ult{top:max(8px,env(safe-area-inset-top));bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 56px);width:58px;height:58px}
+  body.touch #ammo{top:max(10px,env(safe-area-inset-top));bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 126px);font-size:36px}
+  body.touch #hero{display:none}
+  body.touch #obj{top:64px}
+  body.touch #civ{top:148px}
+  body.touch #prompt{bottom:auto;top:84px}
+  @media (orientation:portrait){body.touch #rotate{display:flex;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--slash4) center/cover no-repeat,var(--grain),var(--cr);text-align:center}}
+  #rotate b{font:italic 400 clamp(44px,12vw,72px)/1 var(--big);color:var(--ink);-webkit-text-stroke:5px var(--cr);paint-order:stroke fill;text-shadow:4px 4px 0 var(--or)}
+  #rotate small{font:italic 800 18px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--cr);background:var(--ink);padding:6px 20px;clip-path:var(--para-s)}
+  @media (max-height:500px){.a-h{font-size:40px;-webkit-text-stroke:4px var(--cr)}.a-foot{bottom:4vh}.a-foot .a-btn{min-width:130px;font-size:22px;min-height:46px}.a-foot .a-btn.sun{font-size:26px;min-height:50px}.a-keys{top:56%;gap:4px 24px}.a-keys div{font-size:13px;gap:8px}.a-keys kbd{min-width:64px;font-size:13px;padding:3px 8px}
+    .a-card.a-mp{top:14vh;width:min(600px,66vw);max-height:calc(86vh - 76px);gap:7px;padding:12px 30px 14px 24px}.a-chip{flex-basis:110px;padding:6px 14px 6px 12px;font-size:15px}.a-chip small{display:none}.a-mp .a-btn.sun{font-size:28px;min-height:48px}.a-mprow input{font-size:30px}.a-mprow .a-btn{min-height:46px;font-size:26px}}
 </style>
 </head>
 <body class="menu-on">
+<div id="touch">
+  <div id="tStick"><i></i></div>
+  <button data-k="pause" class="t-pause" aria-label="Pausa">II</button>
+  <button data-k="fire" class="t-fire">DISPARO</button>
+  <button data-k="Space" class="t-jump">SALTO</button>
+  <button data-k="KeyC" class="t-dash">DASH</button>
+  <button data-k="KeyV" class="t-mel">GOLPE</button>
+  <button data-k="KeyF" class="t-par">PARRY</button>
+  <button data-k="KeyE" class="t-e" aria-label="Poder">E</button>
+  <button data-k="KeyX" class="t-x" aria-label="Definitiva">X</button>
+  <button data-k="KeyR" class="t-sm t-rl" aria-label="Recargar">R</button>
+  <button data-k="swap" class="t-sm t-sw">ARMA</button>
+  <button data-k="KeyT" class="t-sm t-t" aria-label="Agarrar o ayudar">T</button>
+</div>
+<div id="rotate"><b>GIRA TU CELULAR</b><small>SUNBURNT se juega en horizontal</small></div>
 <div id="ui">
   <div id="xh"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
   <div id="hm"><i></i><i></i><i></i><i></i></div>
@@ -355,9 +413,6 @@
   <div id="hurt"></div>
   <div id="flash"></div>
   <div id="slow"></div>
-  <div id="help" class="glass"><b>WASD</b> moverse · <b>Shift</b> correr · <b>Espacio</b> saltar / saltar vallas / salto de pared · en el aire + muro alto = correr por la pared · cornisas: agarrarse, A/D moverse, Espacio subir, S+Espacio soltarse, C bajar · <b>C</b> dash (correr+C barrida) · <b>Q</b> cobertura · <b>G</b> / <b>Shift+G</b> gestos<br>
-    <b>1</b> arma · <b>2</b> cuerpo a cuerpo · <b>Clic izq.</b> disparar / combo (L L L · L R · L L R · L L R R · L L L R) · <b>Clic der.</b> apuntar / giro amplio · <b>F</b> parry (toque) / bloqueo (mantener) · <b>V</b> golpe rápido · <b>R</b> recargar · en el aire: 3er golpe o <b>S+Clic</b> = caída en picada<br>
-    <b>E</b> poder · <b>X</b> definitiva · <b>H</b> siguiente héroe · <b>P</b> modo foto · <b>Tab</b> ajustes</div>
   <div id="credit">VFX: KanaWorks_AI (@KanaWorks_AI)</div>
 </div>
 <div id="menu" data-s="title">
@@ -419,7 +474,15 @@
   <section class="a-scr" data-s="controls">
     <h1 class="a-h">CONTROLES</h1>
     <div class="a-card a-keys" id="mKeys"></div>
-    <div class="a-foot"><button class="a-btn ink" data-go="title">VOLVER</button></div>
+    <div class="a-foot"><button class="a-btn" data-go="device" id="mDev">CAMBIAR A CELULAR</button><button class="a-btn ink" data-go="title">VOLVER</button></div>
+  </section>
+  <section class="a-scr" data-s="device">
+    <h1 class="a-h">¿DÓNDE VAS A JUGAR?</h1>
+    <div class="a-dev">
+      <button class="a-btn" data-go="devMobile" id="dMobile">01 // CELULAR<small>Controles táctiles: stick, botones grandes y ayuda al apuntar.</small></button>
+      <button class="a-btn" data-go="devPc" id="dPc">02 // PC<small>Teclado y ratón, todos los controles.</small></button>
+    </div>
+    <p class="a-devnote">Puedes cambiarlo luego en CONTROLES</p>
   </section>
   <div class="a-credit">VFX: KanaWorks_AI (@KanaWorks_AI)</div>
 </div>
@@ -446,9 +509,13 @@ window.LDUI = (() => {
     'En la historia, mantén T junto a un aliado caído para levantarle.', 'E es tu poder; X, la definitiva cuando la barra está llena.', 'H cambia al siguiente héroe en la arena.',
     'En multijugador, pasa el código de 4 letras a tus amigos.', 'P abre el modo foto: congela, encuadra y guarda un PNG.', 'Espacio contra una pared encadena un salto de pared.',
     'C mientras corres es una barrida.', 'T agarra a un enemigo; clic lo lanza.', 'Tab abre los ajustes.'];
+  const TTIPS = ['Empuja el stick hasta el fondo para correr.', 'Mantén DISPARO: la mira se pega sola al enemigo más cercano.', 'PARRY en el momento justo deja al enemigo abierto.',
+    'En la historia, mantén T junto a un aliado caído para levantarle.', 'E es tu poder; X, la definitiva cuando la barra está llena.', 'Arrastra en la mitad derecha de la pantalla para mirar.',
+    'En multijugador, pasa el código de 4 letras a tus amigos.', 'DASH mientras corres es una barrida.', 'SALTO contra una pared encadena un salto de pared.'];
+  if (localStorage.sbDevice === 'mobile') document.body.classList.add('touch');
   let t0 = performance.now(), tipI = Math.floor(Math.random() * TIPS.length), pct = 0, ticks = 0;
   const art = (f) => { const i = g('lArt'); i.style.visibility = 'hidden'; i.onload = () => (i.style.visibility = ''); i.src = 'textures/chars/' + (f || ARTS[Math.floor(Math.random() * ARTS.length)]); };
-  const tip = () => { const t = g('lTip'); t.className = 'l-tip'; t.textContent = 'CONSEJO // ' + TIPS[tipI++ % TIPS.length]; };
+  const tip = () => { const t = g('lTip'), L = document.body.classList.contains('touch') ? TTIPS : TIPS; t.className = 'l-tip'; t.textContent = 'CONSEJO // ' + L[tipI++ % L.length]; };
   setInterval(() => { // the clock always moves, so a long wait never looks frozen
     if (!el.classList.contains('on')) return;
     const s = Math.floor((performance.now() - t0) / 1000); g('lClock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -496,7 +563,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { LUTCubeLoader } from 'three/addons/loaders/LUTCubeLoader.js';
 
 // ---------- loading screen (#load, drawn by window.LDUI): one screen for every wait. Loaders without their own manager report to
@@ -563,7 +629,7 @@ const TDEF = {
   animAtkMul: 1, locoScale: 1, wpnRX: 0, wpnRY: 0, wpnRZ: 0, gunRX: 0, gunRY: 0, gunRZ: 0, gauntRX: 0, gauntRY: 0, gauntRZ: 0, gauntScale: 1,
   olAmt: 0.7, olPx: 0.8, olSquad: 0.7, paintOn: 1, paintPreset: 1, palInt: 1, lutAmt: 0.35, keyAz: 70, keyEl: 35, keyAmt: 1, keyWarm: 1, charRig: 0.75, fillAmt: 1, rimAmt: 0.9, rimAz: 205, rimEl: 28,
   shadowK: 0.55, termSoft: 0.08, roughness: 1, specAmt: 0.2, brushAmt: 0.4, brushScale: 1.4, facet: 0.7, facetJitter: 0.5, delight: 0.5,
-  aoAmt: 0.55, gradeAmt: 1, sat: 1, bloom: 0.04, vignette: 0.35, grain: 0, paintRadius: 0, paintRes: 1, strokes: 0.7,
+  gradeAmt: 1, sat: 1, bloom: 0.04, vignette: 0.35, grain: 0, paintRadius: 0, paintRes: 1, strokes: 0.7,
   ultGain: 0.08, freeUlt: 0, noCd: 0, timeScale: 1, fxElement: -1,
   texNormal: 1, texRough: 1,
   volAmt: 1, haze: 1, rain: 0.45, noxVol: 1,
@@ -630,7 +696,7 @@ const SPEC_T = [
   ['Paint: fill and rim'], ['fillAmt', 0, 2.5, 0.05], ['rimAmt', 0, 3, 0.05], ['rimAz', -180, 360, 1], ['rimEl', -30, 90, 1],
   ['Paint: shadows and materials'], ['shadowK', 0, 1, 0.05], ['termSoft', 0.01, 0.5, 0.01], ['roughness', 0.3, 3, 0.05], ['specAmt', 0, 3, 0.05], ['brushAmt', 0, 1, 0.02], ['brushScale', 0.3, 4, 0.05], ['facet', 0, 1, 0.05], ['facetJitter', 0, 1, 0.05], ['delight', 0, 1, 0.05],
   ['Concrete'], ['texNormal', 0, 3, 0.05], ['texRough', 0, 1, 0.05],
-  ['Paint: grade'], ['paintOn', 0, 1, 1], ['lutAmt', 0, 1, 0.05], ['gradeAmt', 0, 2, 0.05], ['sat', 0.5, 1.6, 0.05], ['bloom', 0, 1.5, 0.05], ['aoAmt', 0, 1, 0.05], ['vignette', 0, 1.5, 0.05], ['grain', 0, 0.2, 0.01], ['paintRadius', 0, 8, 1], ['paintRes', 0.3, 1, 0.05], ['strokes', 0, 1, 0.05],
+  ['Paint: grade'], ['paintOn', 0, 1, 1], ['lutAmt', 0, 1, 0.05], ['gradeAmt', 0, 2, 0.05], ['sat', 0.5, 1.6, 0.05], ['bloom', 0, 1.5, 0.05], ['vignette', 0, 1.5, 0.05], ['grain', 0, 0.2, 0.01], ['paintRadius', 0, 8, 1], ['paintRes', 0.3, 1, 0.05], ['strokes', 0, 1, 0.05],
   ['Outlines'], ['olAmt', 0, 1.5, 0.05], ['olPx', 0.3, 2, 0.05], ['olSquad', 0, 1.5, 0.05],
   ['Movement'], ['moveSpeed', 2, 15, 0.5], ['sprintMul', 1, 2.5, 0.05], ['accel', 2, 40, 1], ['airControl', 0, 1, 0.05], ['jumpVel', 4, 16, 0.5], ['gravity', 10, 60, 1],
   ['dashSpeed', 8, 40, 1], ['dashTime', 0.05, 0.5, 0.01], ['dashCd', 0, 2, 0.05],
@@ -1101,9 +1167,7 @@ void main() {
 }` }));
 const composer = new EffectComposer(renderer);
 const kuwaharaPass = new KuwaharaPass(), bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.15, 0.5, 0.92);
-const aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight); aoPass.enabled = false; // ambient occlusion: contact shade in corners and under things (the temple hall only)
-aoPass.updateGtaoMaterial({ radius: 5, distanceExponent: 1.2, thickness: 6, scale: 5, samples: 8 }); // strong: the paint shader's fill is flat, so corners only read through this aoPass.blendIntensity = 1;
-composer.addPass(new RenderPass(scene, camera)); composer.addPass(aoPass); composer.addPass(kuwaharaPass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(new OutputPass());
+composer.addPass(new RenderPass(scene, camera)); composer.addPass(kuwaharaPass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(new OutputPass());
 const lutPass = new LUTPass({ intensity: 0 }); lutPass.enabled = false; composer.addPass(lutPass);
 new LUTCubeLoader().load('luts/Cinematic-Teal.cube', (r) => { lutPass.lut = r.texture3D; });
 function sizeComposer() {
@@ -1189,7 +1253,7 @@ function renderFrame() {
   PAINT.uTime.value = performance.now() / 1000; PAINT.uFill.value = T.fillAmt * paintAmb; PAINT.uRim.value = T.rimAmt; PAINT.uSpec.value = T.specAmt; PAINT.uRough.value = T.roughness; PAINT.uRoughMapAmt.value = T.texRough; concTick(); PAINT.uCharRig.value = T.charRig;
   groundStrokes.count = Math.round(STROKES_N * T.strokes); groundStrokes.visible = T.strokes > 0 && mapOn !== 'templo'; // the training ground's strokes showed through the hall's floor
   if (STORY.on) nightFrame(); else if (mapOn === 'templo') lampFrame();
-  atmoPass.enabled = STORY.on; aoPass.enabled = mapOn === 'templo' && T.aoAmt > 0; aoPass.blendIntensity = T.aoAmt; // aoAmt: corner shade strength (Tab panel, Paint: grade)
+  atmoPass.enabled = STORY.on;
   if (!T.paintOn) { renderer.render(scene, camera); return; }
   if (T.paintRes !== paintResOn) { paintResOn = T.paintRes; sizeComposer(); }
   kuwaharaPass.enabled = T.paintRadius >= 1; akfMat.uniforms.radius.value = Math.round(T.paintRadius);
@@ -1952,11 +2016,12 @@ function calcBuffs(dt) {
 // ---------- input ----------
 const canvas = renderer.domElement;
 canvas.addEventListener('click', () => { audio().resume(); if (!locked) canvas.requestPointerLock(); });
-document.addEventListener('pointerlockchange', () => {
-  locked = document.pointerLockElement === canvas;
+function onLock(on) {
+  locked = on;
   if (locked) closeMenu(); else if (!panelOpen && !menuOn) showMenu('title');
   if (!locked) { mouseL = false; rmb = false; }
-});
+}
+document.addEventListener('pointerlockchange', () => onLock(document.pointerLockElement === canvas));
 addEventListener('contextmenu', (e) => e.preventDefault());
 // ---------- photo mode: freeze, hide HUD, free camera, save PNG ----------
 let photo = null, shotPending = false;
@@ -6574,10 +6639,10 @@ function mpBoard() {
   const me = mpMe(), Md = MODES[MP.mode], T2 = MP.ready && Md.teams, tm = (id) => (id === me ? MP.team : MP.ghosts.get(id)?.team ?? 0);
   const rows = [[me, 'Tú · ' + H.name], ...[...MP.ghosts].map(([id, e]) => [id, e.h.name])];
   rows.sort((p, q) => (MP.score[q[0]] || 0) - (MP.score[p[0]] || 0));
-  b.innerHTML = '<small></small>' + (T2 ? `<div class="tm"><b class="t0">ROJO ${MP.teams[0]}</b><b class="t1">${MP.teams[1]} AZUL</b></div>` : '') +
+  b.innerHTML = (MP.code ? `<span class="mpc">SALA <b>${MP.code}</b></span>` : '') + '<small></small>' + (T2 ? `<div class="tm"><b class="t0">ROJO ${MP.teams[0]}</b><b class="t1">${MP.teams[1]} AZUL</b></div>` : '') +
     rows.map(([id, n]) => `<div class="${id === me ? 'me' : ''}${T2 ? ' t' + tm(id) : ''}"><span>${n}</span><b>${MP.score[id] || 0}</b></div>`).join('') +
     (MP.ready ? `<small>${Md.name} · ${MAPS[MP.map].name} · a ${Md.goal}${MP.mode === 'koth' ? ' puntos' : ' bajas'}${T2 ? ' · tu equipo: ' + TEAM[MP.team].name : ''}</small>` : '');
-  b.firstChild.textContent = MP.status;
+  b.querySelector('small').textContent = (MP.status || '').replace(/^SALA \w+ · /, '');
 }
 function mpGhost(id, hero) {
   const h = HEROES.find((k) => k.id === hero) || HEROES[0];
@@ -7021,7 +7086,7 @@ function clipSpeeds(n, pos = false) { // pos: return limb positions (x, y, z fro
   }
   return out;
 }
-window.arenaDebug = { ldGate, LDN, camera, renderFrame, aoPass, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
+window.arenaDebug = { ldGate, LDN, camera, renderFrame, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
 // ---------- ASTRA menus: title / pause, hero select, controls ----------
 const ART = { ricardo: 'ricardo.webp', ismael: 'isma.webp', andres: 'andres.webp', jenny: 'jenny.webp', tefa: 'tefa.webp', fiorella: 'fiorella.png', sara: 'sara.webp', connie: 'connie.webp', milena: 'milena.webp', mauricio: 'mau.webp', rebe: 'rebecca.webp' };
 const FACE = { ricardo: 'ricardo-face.jpg', ismael: 'isma-face.jpg', andres: 'andres-face.jpg', jenny: 'jenny-face.jpg', tefa: 'tefa-face.jpg', fiorella: 'fiorella-face.png', sara: 'sara-face.jpg', connie: 'connie-face.jpg', milena: 'milena-face.jpg', mauricio: 'mau-face.jpg', rebe: 'rebecca-face.jpg' };
@@ -7059,6 +7124,7 @@ function showMenu(s) {
   menuOn = true; menu.dataset.s = s; document.body.classList.add('menu-on');
   if (s === 'title') pickI = HEROES.indexOf(H);
   if (s === 'squad') drawSquad();
+  if (s === 'device') drawDevice();
   $('#mTag').textContent = STORY.on ? 'MISIÓN 1 // MERCADO DE OLOCUILTA' : MP.on ? `MULTIJUGADOR // SALA ${MP.code}` : started ? 'PAUSA // ENLACE ESTABLE' : 'ARENA // HERO SHOOTER';
   const live = started || MP.on || STORY.on; // paused: resume, heroes, controls and leave; nothing that starts another game
   $('#mPlay').textContent = live ? 'REANUDAR' : 'ARENA'; $('#mStory').style.display = $('#mMp').style.display = live ? 'none' : ''; $('#mQuit').style.display = live ? '' : 'none';
@@ -7087,6 +7153,7 @@ function menuAct(go) {
   else if (go === 'play') { if (started || MP.on || STORY.on) canvas.requestPointerLock(); else showMenu('arena'); }
   else if (go === 'arenaGo') { ldGate('map_' + PICK.map, 'ARENA', MAPS[PICK.map].name.toUpperCase(), startArena, { art: ART[H.id], now: PICK.map !== mapOn && !!MAPS[PICK.map].build }); canvas.requestPointerLock(); }
   else if (go === 'quit') location.reload();
+  else if (go === 'devMobile' || go === 'devPc') { setDevice(go === 'devMobile' ? 'mobile' : 'pc'); showMenu('title'); }
   else if (go === 'back') showMenu(menuFrom);
   else if (go === 'mpHost') { mpStart(true, mpCode()); canvas.requestPointerLock(); }
   else if (go === 'mpJoin') { const c = $('#mpCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if (c.length !== 4) { sfx.ui('deny'); $('#mpCode').focus(); return; } mpStart(false, c); canvas.requestPointerLock(); }
@@ -7110,14 +7177,78 @@ function menuKey(code) {
   if (s === 'heroes' && (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD')) {
     pickI = (pickI + (code === 'ArrowLeft' || code === 'KeyA' ? -1 : 1) + HEROES.length) % HEROES.length; sfx.ui('blip'); drawMenu();
   }
-  if (code === 'Enter') menuAct(s === 'heroes' ? 'pick' : s === 'squad' ? 'begin' : s === 'mp' ? 'mpJoin' : s === 'arena' ? 'arenaGo' : 'play');
-  if ((code === 'Escape' || code === 'Backspace') && s !== 'title') menuAct(s === 'heroes' ? 'back' : 'title');
+  if (code === 'Enter') menuAct(s === 'device' ? (devGuess() === 'mobile' ? 'devMobile' : 'devPc') : s === 'heroes' ? 'pick' : s === 'squad' ? 'begin' : s === 'mp' ? 'mpJoin' : s === 'arena' ? 'arenaGo' : 'play');
+  if ((code === 'Escape' || code === 'Backspace') && s !== 'title' && s !== 'device') menuAct(s === 'heroes' ? 'back' : 'title');
 }
 $('#mKeys').innerHTML = KEYS.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('');
 
+// ---------- device (CELULAR / PC) and touch controls. CELULAR fakes pointer lock (phones have none) and feeds the same keys/mouse paths as PC ----------
+const TKEYS = [['Stick izq.', 'Moverse; al fondo corre'], ['Arrastrar der.', 'Mirar'], ['DISPARO', 'Disparar (mantener), golpe en cuerpo a cuerpo; apunta solo'], ['SALTO', 'Saltar, salto de pared'],
+  ['DASH', 'Dash; corriendo = barrida'], ['GOLPE', 'Golpe rápido'], ['PARRY', 'Parry (toque) / bloqueo (mantener)'], ['E', 'Poder'], ['X', 'Definitiva'], ['R', 'Recargar'], ['ARMA', 'Cambiar arma'], ['T', 'Agarrar / ayudar (mantener)'], ['II', 'Pausa']];
+let touchOn = false;
+function setDevice(d) {
+  localStorage.sbDevice = d; touchOn = d === 'mobile'; document.body.classList.toggle('touch', touchOn);
+  if (touchOn) {
+    canvas.requestPointerLock = () => { document.documentElement.requestFullscreen?.().catch(() => {}); setTimeout(() => { if (!locked) onLock(true); }); }; // async like the real pointerlockchange, so a gate started just before has set LD.on
+    document.exitPointerLock = () => { if (locked) onLock(false); };
+  } else { delete canvas.requestPointerLock; delete document.exitPointerLock; }
+  $('#mKeys').innerHTML = (touchOn ? TKEYS : KEYS).map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('');
+  $('#mDev').textContent = touchOn ? 'CAMBIAR A PC' : 'CAMBIAR A CELULAR';
+}
+const devGuess = () => localStorage.sbDevice || (matchMedia('(pointer:coarse)').matches ? 'mobile' : 'pc');
+function drawDevice() { const g = devGuess(); $('#dMobile').classList.toggle('sun', g === 'mobile'); $('#dPc').classList.toggle('sun', g === 'pc'); }
+const tchEl = $('#touch'), stickEl = $('#tStick'), knob = stickEl.firstElementChild, tps = new Map();
+const tKey = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
+function setStick(x, y) { // 8-way onto WASD like the keyboard; a full push forward is the sprint (no Shift on a phone)
+  const R = 56, d = Math.hypot(x, y), m = Math.min(1, d / R), ax = d ? (x / d) * m : 0, ay = d ? (y / d) * m : 0;
+  knob.style.transform = `translate(${ax * R}px,${ay * R}px)`;
+  keys.KeyW = ay < -0.38; keys.KeyS = ay > 0.38; keys.KeyA = ax < -0.38; keys.KeyD = ax > 0.38; keys.ShiftLeft = m > 0.9 && ay < -0.6;
+}
+tchEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); audio().resume(); if (CINE.on) { tKey('keydown', 'Enter'); return; } // touch pointers are captured implicitly; moves bubble up to #touch
+  const b = e.target.closest('[data-k]');
+  if (b) {
+    const k = b.dataset.k; b.classList.add('on'); tps.set(e.pointerId, { b, k, x: e.clientX, y: e.clientY });
+    if (k === 'fire') canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+    else if (k === 'pause') document.exitPointerLock();
+    else if (k === 'swap') dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
+    else tKey('keydown', k);
+  } else if (e.clientX < innerWidth * 0.4 && ![...tps.values()].some((r) => r.k === 'stick')) {
+    tps.set(e.pointerId, { k: 'stick', x: e.clientX, y: e.clientY });
+    stickEl.style.left = e.clientX + 'px'; stickEl.style.bottom = innerHeight - e.clientY + 'px'; stickEl.classList.add('on');
+  } else tps.set(e.pointerId, { k: 'look', x: e.clientX, y: e.clientY });
+});
+tchEl.addEventListener('pointermove', (e) => {
+  const r = tps.get(e.pointerId); if (!r) return;
+  if (r.k === 'stick') { setStick(e.clientX - r.x, e.clientY - r.y); return; }
+  if (r.k !== 'look' && r.k !== 'fire') return; // dragging off DISPARO keeps aiming, like a thumb on a real pad
+  const dx = e.clientX - r.x, dy = e.clientY - r.y; r.x = e.clientX; r.y = e.clientY;
+  if (!locked || CINE.on || photo) return;
+  const s = T.sens * 2.4; yaw -= dx * s; pitch = clamp(pitch - dy * s, -1.2, 1.1);
+});
+function tEnd(e) {
+  const r = tps.get(e.pointerId); if (!r) return; tps.delete(e.pointerId);
+  if (r.k === 'stick') { setStick(0, 0); stickEl.removeAttribute('style'); stickEl.classList.remove('on'); return; }
+  if (!r.b) return; r.b.classList.remove('on');
+  if (r.k === 'fire') canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true }));
+  else if (r.k.startsWith('Key') || r.k === 'Space') tKey('keyup', r.k);
+}
+tchEl.addEventListener('pointerup', tEnd); tchEl.addEventListener('pointercancel', tEnd);
+function aimAssist(dt) { // shortcut: nearest foe inside the cone, eased in; no line-of-sight test, add one if it snaps through walls
+  let best = null, bd = mouseL ? 0.55 : 0.15; // firing: wide cone, strong pull; not firing: a light pull only when a foe is already near the crosshair
+  for (const e of enemies) {
+    if (e.dead || (e.remote && mpAlly(e))) continue;
+    const dx = e.pos.x - camera.position.x, dz = e.pos.z - camera.position.z, dist = Math.hypot(dx, dz); if (dist > 45) continue;
+    const d = Math.atan2(Math.sin(Math.atan2(-dx, -dz) - yaw), Math.cos(Math.atan2(-dx, -dz) - yaw));
+    if (Math.abs(d) < bd) { bd = Math.abs(d); best = { d, p: Math.atan2(e.pos.y + 1.1 - camera.position.y, dist) - pitch }; }
+  }
+  if (best) { const k = Math.min(1, dt * (mouseL ? 9 : 2)); yaw += best.d * k; pitch = clamp(pitch + best.p * k, -1.2, 1.1); }
+}
+{ const had = localStorage.sbDevice; setDevice(had === 'mobile' ? 'mobile' : 'pc'); if (!had) delete localStorage.sbDevice; } // no choice yet: the picker shows first
+
 const clock = new THREE.Clock();
 setHero(0);
-showMenu(['heroes', 'controls'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'title'); // #heroes / #controls deep-link a screen
+showMenu(['heroes', 'controls'].includes(location.hash.slice(1)) ? location.hash.slice(1) : localStorage.sbDevice ? 'title' : 'device'); // #heroes / #controls deep-link a screen
 function loop() { requestAnimationFrame(loop); frame(Math.min(clock.getDelta(), 0.05)); }
 function frame(dt, draw = true) { // one game frame; split out so arenaDebug.step can drive it without rAF
   let pdt = dt * T.timeScale;
@@ -7132,6 +7263,7 @@ function frame(dt, draw = true) { // one game frame; split out so arenaDebug.ste
   updateStruggle(dt);
   updateMelee(pdt);
   updatePlayer(pdt); syncWeapons(); story.tick(pdt); mpFrame(dt);
+  if (touchOn && locked && !CINE.on) aimAssist(pdt);
   if (photo) updatePhoto(dt); else if (CINE.on) updateCine(pdt); else updateCamera(dt);
   updateGun(pdt); updateArc(); updateCharge(pdt); updateHeld(pdt);
   runTasks(tasks, pdt); tickBarriers(pdt);
