@@ -414,6 +414,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { LUTCubeLoader } from 'three/addons/loaders/LUTCubeLoader.js';
 
 // ---------- tuning: global (T) and per hero (HT) ----------
@@ -430,7 +431,7 @@ const TDEF = {
   animAtkMul: 1, locoScale: 1, wpnRX: 0, wpnRY: 0, wpnRZ: 0, gunRX: 0, gunRY: 0, gunRZ: 0, gauntRX: 0, gauntRY: 0, gauntRZ: 0, gauntScale: 1,
   olAmt: 0.7, olPx: 0.8, olSquad: 0.7, paintOn: 1, paintPreset: 1, palInt: 1, lutAmt: 0.35, keyAz: 70, keyEl: 35, keyAmt: 1, keyWarm: 1, charRig: 0.75, fillAmt: 1, rimAmt: 0.9, rimAz: 205, rimEl: 28,
   shadowK: 0.55, termSoft: 0.08, roughness: 1, specAmt: 0.2, brushAmt: 0.4, brushScale: 1.4, facet: 0.7, facetJitter: 0.5, delight: 0.5,
-  gradeAmt: 1, sat: 1, bloom: 0.04, vignette: 0.35, grain: 0, paintRadius: 0, paintRes: 1, strokes: 0.7,
+  aoAmt: 0.55, gradeAmt: 1, sat: 1, bloom: 0.04, vignette: 0.35, grain: 0, paintRadius: 0, paintRes: 1, strokes: 0.7,
   ultGain: 0.08, freeUlt: 0, noCd: 0, timeScale: 1, fxElement: -1,
   texNormal: 1, texRough: 1,
   volAmt: 1, haze: 1, rain: 0.45, noxVol: 1,
@@ -497,7 +498,7 @@ const SPEC_T = [
   ['Paint: fill and rim'], ['fillAmt', 0, 2.5, 0.05], ['rimAmt', 0, 3, 0.05], ['rimAz', -180, 360, 1], ['rimEl', -30, 90, 1],
   ['Paint: shadows and materials'], ['shadowK', 0, 1, 0.05], ['termSoft', 0.01, 0.5, 0.01], ['roughness', 0.3, 3, 0.05], ['specAmt', 0, 3, 0.05], ['brushAmt', 0, 1, 0.02], ['brushScale', 0.3, 4, 0.05], ['facet', 0, 1, 0.05], ['facetJitter', 0, 1, 0.05], ['delight', 0, 1, 0.05],
   ['Concrete'], ['texNormal', 0, 3, 0.05], ['texRough', 0, 1, 0.05],
-  ['Paint: grade'], ['paintOn', 0, 1, 1], ['lutAmt', 0, 1, 0.05], ['gradeAmt', 0, 2, 0.05], ['sat', 0.5, 1.6, 0.05], ['bloom', 0, 1.5, 0.05], ['vignette', 0, 1.5, 0.05], ['grain', 0, 0.2, 0.01], ['paintRadius', 0, 8, 1], ['paintRes', 0.3, 1, 0.05], ['strokes', 0, 1, 0.05],
+  ['Paint: grade'], ['paintOn', 0, 1, 1], ['lutAmt', 0, 1, 0.05], ['gradeAmt', 0, 2, 0.05], ['sat', 0.5, 1.6, 0.05], ['bloom', 0, 1.5, 0.05], ['aoAmt', 0, 1, 0.05], ['vignette', 0, 1.5, 0.05], ['grain', 0, 0.2, 0.01], ['paintRadius', 0, 8, 1], ['paintRes', 0.3, 1, 0.05], ['strokes', 0, 1, 0.05],
   ['Outlines'], ['olAmt', 0, 1.5, 0.05], ['olPx', 0.3, 2, 0.05], ['olSquad', 0, 1.5, 0.05],
   ['Movement'], ['moveSpeed', 2, 15, 0.5], ['sprintMul', 1, 2.5, 0.05], ['accel', 2, 40, 1], ['airControl', 0, 1, 0.05], ['jumpVel', 4, 16, 0.5], ['gravity', 10, 60, 1],
   ['dashSpeed', 8, 40, 1], ['dashTime', 0.05, 0.5, 0.01], ['dashCd', 0, 2, 0.05],
@@ -968,7 +969,9 @@ void main() {
 }` }));
 const composer = new EffectComposer(renderer);
 const kuwaharaPass = new KuwaharaPass(), bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.15, 0.5, 0.92);
-composer.addPass(new RenderPass(scene, camera)); composer.addPass(kuwaharaPass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(new OutputPass());
+const aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight); aoPass.enabled = false; // ambient occlusion: contact shade in corners and under things (the temple hall only)
+aoPass.updateGtaoMaterial({ radius: 5, distanceExponent: 1.2, thickness: 6, scale: 5, samples: 8 }); // strong: the paint shader's fill is flat, so corners only read through this aoPass.blendIntensity = 1;
+composer.addPass(new RenderPass(scene, camera)); composer.addPass(aoPass); composer.addPass(kuwaharaPass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(new OutputPass());
 const lutPass = new LUTPass({ intensity: 0 }); lutPass.enabled = false; composer.addPass(lutPass);
 new LUTCubeLoader().load('luts/Cinematic-Teal.cube', (r) => { lutPass.lut = r.texture3D; });
 function sizeComposer() {
@@ -1052,9 +1055,9 @@ function renderFrame() {
   PAINT.uKeyCol.value.setRGB(I, I, I).lerp(_pc.copy(paintSunCol).multiplyScalar(T.keyAmt), T.keyWarm); // keyWarm: 0 neutral, 1 palette, >1 warmer
   PAINT.uBrushAmt.value = T.brushAmt; PAINT.uFacet.value = T.facet; PAINT.uFacetJitter.value = T.facetJitter; PAINT.uBrushScale.value = T.brushScale; PAINT.uSoft.value = T.termSoft; PAINT.uShadowK.value = clamp(T.shadowK * palK, 0, 1);
   PAINT.uTime.value = performance.now() / 1000; PAINT.uFill.value = T.fillAmt * paintAmb; PAINT.uRim.value = T.rimAmt; PAINT.uSpec.value = T.specAmt; PAINT.uRough.value = T.roughness; PAINT.uRoughMapAmt.value = T.texRough; concTick(); PAINT.uCharRig.value = T.charRig;
-  groundStrokes.count = Math.round(STROKES_N * T.strokes); groundStrokes.visible = T.strokes > 0;
+  groundStrokes.count = Math.round(STROKES_N * T.strokes); groundStrokes.visible = T.strokes > 0 && mapOn !== 'templo'; // the training ground's strokes showed through the hall's floor
   if (STORY.on) nightFrame(); else if (mapOn === 'templo') lampFrame();
-  atmoPass.enabled = STORY.on;
+  atmoPass.enabled = STORY.on; aoPass.enabled = mapOn === 'templo' && T.aoAmt > 0; aoPass.blendIntensity = T.aoAmt; // aoAmt: corner shade strength (Tab panel, Paint: grade)
   if (!T.paintOn) { renderer.render(scene, camera); return; }
   if (T.paintRes !== paintResOn) { paintResOn = T.paintRes; sizeComposer(); }
   kuwaharaPass.enabled = T.paintRadius >= 1; akfMat.uniforms.radius.value = Math.round(T.paintRadius);
@@ -2607,7 +2610,7 @@ function releaseCharge() {
 function findCover() {
   let best = null;
   for (const b of boxes) {
-    if (P.pos.y > b.max.y - 0.3 || b.max.y < 0.9) continue;
+    if (P.pos.y > b.max.y - 0.3 || b.max.y - P.pos.y < 0.9 || b.min.y > P.pos.y + 0.3) continue; // heights from the floor you stand on (balconies), and only things rising from it (not a slab overhead)
     const cx = clamp(P.pos.x, b.min.x, b.max.x), cz = clamp(P.pos.z, b.min.z, b.max.z), dx = P.pos.x - cx, dz = P.pos.z - cz, d = Math.hypot(dx, dz);
     if (d < 1.4 && (!best || d < best.d)) best = { b, d, dx, dz };
   }
@@ -2616,13 +2619,13 @@ function findCover() {
 function enterCover() {
   const f = findCover(); if (!f) return;
   const b = f.b, n = Math.abs(f.dx) > Math.abs(f.dz) ? V(Math.sign(f.dx), 0, 0) : V(0, 0, Math.sign(f.dz) || 1);
-  const center = V((b.min.x + b.max.x) / 2, 0, (b.min.z + b.max.z) / 2);
+  const center = V((b.min.x + b.max.x) / 2, P.pos.y, (b.min.z + b.max.z) / 2); // y: stay on the balcony instead of snapping to ground level
   const halfN = n.x ? (b.max.x - b.min.x) / 2 : (b.max.z - b.min.z) / 2;
   cover.half = Math.max(0, (n.x ? (b.max.z - b.min.z) : (b.max.x - b.min.x)) / 2 - 0.2);
   cover.n.copy(n); cover.t.set(-n.z, 0, n.x);
   cover.c.copy(center).addScaledVector(n, halfN + P.r + 0.05);
   cover.u = clamp(P.pos.clone().sub(cover.c).dot(cover.t), -cover.half, cover.half);
-  Object.assign(cover, { on: true, b, low: b.max.y < 1.7, lean: 0, away: 0 });
+  Object.assign(cover, { on: true, b, low: b.max.y - P.pos.y < 1.7, lean: 0, away: 0 });
   mel.busy = false; dashT = 0; P.vel.set(0, 0, 0); sfx.cover();
 }
 function exitCover() { if (cover.on) { cover.on = false; P.crouch = false; } }
@@ -2988,7 +2991,7 @@ function updateCamera(dt) {
   camRoll = damp(camRoll, wall.on ? (wall.n.x * Math.cos(yaw) - wall.n.z * Math.sin(yaw)) * 0.1 : 0, 8, dt); camera.rotation.z += camRoll;
   if (s > 0) { camera.rotation.x += (Math.random() - 0.5) * s * 0.12; camera.rotation.y += (Math.random() - 0.5) * s * 0.12; camera.rotation.z += (Math.random() - 0.5) * s * 0.08; }
   if (struggle) camera.fov -= 8;
-  sun.position.copy(P.pos).add(V(...sunOff)); sun.target.position.copy(P.pos);
+  sun.position.copy(P.pos).addScaledVector(V(...sunOff), mapOn === 'templo' ? 3 : 1); sun.target.position.copy(P.pos); // the temple's roof sits above the 18 m offset, behind the shadow camera: back the sun off there
 }
 
 function updateGun(dt) {
@@ -5135,7 +5138,15 @@ const drape = (n, ax, az, bx2, bz, top, drop) => { // a pleated cloth strip from
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, drapeMat(n)); m.position.set((ax + bx2) / 2, top - drop / 2, (az + bz) / 2); m.rotation.y = -Math.atan2(bz - az, bx2 - ax);
   m.castShadow = m.receiveShadow = true; scene.add(m); return m;
-};function buildOlocuilta() {
+};
+// decals from the user's painted pack (textures/astra/decals), shared by the market and the temple hall
+const decal = (n, x, y, z, w, h, ry = 0, flat = false) => {
+  const t = (astraTex['d_' + n] ??= new THREE.TextureLoader().load('textures/astra/decals/' + n + '.png')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paintMat({ map: t, transparent: true }));
+  m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.position.set(x, y, z); m.receiveShadow = true;
+  if (flat) m.rotation.set(-Math.PI / 2, 0, ry); else m.rotation.y = ry; scene.add(m); return m;
+};
+function buildOlocuilta() {
   // world
   floor.geometry.dispose(); floor.geometry = new THREE.PlaneGeometry(420, 420); floor.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 420 / CONC_TILE; });
   WORLD_R = 200; floor.material = astraMat('Road_Asphalt'); // the street and car park
@@ -5286,12 +5297,6 @@ const drape = (n, ax, az, bx2, bz, top, drop) => { // a pleated cloth strip from
   cloth('Canvas_Sage', -19, 64, -15, 68, 1); cloth('Canvas_Oxblood', 15, 64, 19, 68, 1); cloth('Canvas_Ochre', -13, 7, -10.5, 8, 1.6);
   drape('Canvas_Oxblood', -3.97, -38.6, -3.97, -25.4, 3, 0.5);
   // decals (the user's painted pack): posters and a sign on the facade, grime on the nave walls, cracks, graffiti in the yard, puddles in the plaza
-  const decal = (n, x, y, z, w, h, ry = 0, flat = false) => {
-    const t = (astraTex['d_' + n] ??= new THREE.TextureLoader().load('textures/astra/decals/' + n + '.png')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paintMat({ map: t, transparent: true }));
-    m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.position.set(x, y, z); m.receiveShadow = true;
-    if (flat) m.rotation.set(-Math.PI / 2, 0, ry); else m.rotation.y = ry; scene.add(m); return m;
-  };
   decal('Pupusas_Poster', -7.5, 2.2, 60.02, 1.4, 1.4); decal('Pupusas_Poster', 12, 2, 60.02, 1.2, 1.2); decal('SE_VENDE_Sign', 7.5, 3.2, 60.02, 2.4, 1.2);
   decal('Spraypaint_Tag', -16, 1.6, 60.02, 2.6, 2.6); decal('Spraypaint_Tag', 30.7, 4, -121.38, 3, 3);
   for (const z of [36, 12, -14]) { decal('Grime_Water_Drip', -23.98, 3.2, z, 3, 3, Math.PI / 2); decal('Grime_Water_Drip', 23.98, 3.2, z - 6, 3, 3, -Math.PI / 2); }
@@ -6152,11 +6157,15 @@ function startStory() {
 // two catwalks across at 8.5 m joined by a walk through the central truss tower, rows of red and grey chairs, flight cases and
 // planters for cover, the main door and a porch to the south. Facing the stage is yaw 0.
 function buildTemplo() {
+  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, far: 200 }); sun.shadow.camera.updateProjectionMatrix(); // the whole 62 m hall stays under the roof's shadow from anywhere in it
   floor.material = astraMat('Road_Asphalt');
   const W = 20, N = -32, S = 30, TOP = 13, L1 = 4.5, L2 = 8.5, IN = 14; // hall half-width, north/south walls, eaves, gallery floors, gallery edge
   const CREAM = 'Plaster_Pale_Lime', NAVY = 0x2b4aa6, RAIL = 0x2f56c8, REDF = 0xc0705a, STEEL = 0x2a2c33;
-  const blk = (x0, z0, x1, z1, h, set, y0 = 0, color = 0xffffff, grey = false) => { const m = bx(x0, z0, x1, z1, h, GREY, y0); if (set === CREAM) { color = 0xf2e4c8; grey = true; } m.material = stMat(m.geometry, set, color, grey); return m; }; // CREAM: the pack's plaster is lime, so its grey copy tinted cream
-  const steel = [], rails = [], leaves = [], glow = [];
+  const blk = (x0, z0, x1, z1, h, set, y0 = 0, color = 0xffffff, grey = false) => { const m = bx(x0, z0, x1, z1, h, GREY, y0); if (set === CREAM) { color = 0xf2e4c8; grey = true; if (Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) > 4) set = 'Concrete_WarmGray_B'; } m.material = stMat(m.geometry, set, color, grey); return m; }; // CREAM: the plaster's grey copy tinted cream; surfaces over 4 m take the calmer concrete (the plaster's peel pattern repeated every 3 m)
+  const steel = [], rails = [], leaves = [], glow = [], kit = [], cyl = [], joints = [], seatsR = [], seatsG = []; // kit / cyl: boxes and cylinders with their own colour (trims, frames, legs, fixtures, pipes)
+  const ALU = 0xb9bec7, DARK = 0x2b2d33, FRAME = 0x24408f, PIPE = 0x8d949c;
+  const shutterMat = astraMat('Corrugated_Rusty', 0xb4b6ba, true), recessMat = paintMat({ color: 0x14172a }); // shutter: the corrugated sheet's grey copy, ribs turned level below
+  const ribsAcross = (geo, w, h, k = 1.5) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); uv.setXY(i, v * h / k, u * w / k); } }; // the pack's ribs run up the image: swap u and v
   const rail = (x0, z0, x1, z1, y) => { // axis-aligned railing: an invisible 1.05 m collider, blue rails and balusters drawn instanced
     hide(bx(x0 - 0.04, z0 - 0.04, x1 + 0.04, z1 + 0.04, 1.05, RAIL, y));
     const L = Math.hypot(x1 - x0, z1 - z0), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), n = Math.max(1, Math.round(L / 0.3));
@@ -6172,19 +6181,57 @@ function buildTemplo() {
     if (xr != null) rails.push([xr, (y0 + y1) / 2 + 1, (z0 + zt) / 2, 0.07, 0.07, len, -dir * Math.atan2(y1 - y0, n * run)]); // sloped hand rail
     return zt;
   };
-  const crate = (x, z, y = 0, w = 1.2, h = 1, d = 0.8) => { const m = bx(x - w / 2, z - d / 2, x + w / 2, z + d / 2, h, STEEL, y); faceUV01(m.geometry); m.material = stMat(m.geometry, 'Crate_Face', 0x3b3d46, true); };
+  const crate = (x, z, y = 0, w = 1.2, h = 1, d = 0.8) => { // a flight case: black faces, aluminium edges and two handles
+    const m = bx(x - w / 2, z - d / 2, x + w / 2, z + d / 2, h, STEEL, y); faceUV01(m.geometry); m.material = stMat(m.geometry, 'Crate_Face', 0x3b3d46, true);
+    const t = 0.05, X = [x - w / 2, x + w / 2], Z = [z - d / 2, z + d / 2];
+    for (const a of X) for (const b of Z) kit.push([a, y + h / 2, b, t, h + 0.02, t, 0, 0, 0, ALU]);
+    for (const yy of [y + 0.03, y + h - 0.03]) { for (const b of Z) kit.push([x, yy, b, w + 0.02, t, t, 0, 0, 0, ALU]); for (const a of X) kit.push([a, yy, z, t, t, d + 0.02, 0, 0, 0, ALU]); }
+    for (const b of Z) kit.push([x, y + h * 0.62, b + Math.sign(b - z) * 0.03, 0.24, 0.05, 0.04, 0, 0, 0, ALU]);
+  };
   const planter = (x, z, w = 2, d = 1) => {
     blk(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.8, 'Concrete_WarmGray_A');
-    for (let i = 0; i < 7; i++) { const s = 0.35 + Math.random() * 0.25; leaves.push([x + (Math.random() - 0.5) * (w - 0.5), 0.9 + Math.random() * 0.3, z + (Math.random() - 0.5) * (d - 0.3), s, s * 0.8, s, 0, Math.random() * 6, 0, i % 3 ? 0x5d8a2f : 0x8db33a]); }
+    kit.push([x, 0.79, z, w - 0.14, 0.03, d - 0.14, 0, 0, 0, 0x3b2a1f]); // soil
+    for (let i = 0, n = Math.round(w * d * 22); i < n; i++) { const s = 0.12 + Math.random() * 0.16; leaves.push([x + (Math.random() - 0.5) * (w - 0.35), 0.86 + Math.random() * 0.4, z + (Math.random() - 0.5) * (d - 0.25), s, s * 0.75, s, 0, Math.random() * 6, 0, [0x4f7d2a, 0x6f9c34, 0x8db33a, 0x3f6a26][i % 4]]); }
   };
-  const pew = (x, z, n, set) => { const w = n * 0.62; blk(x - w / 2, z - 0.28, x + w / 2, z + 0.28, 0.48, set); blk(x - w / 2, z + 0.2, x + w / 2, z + 0.32, 0.95, set); }; // linked chairs facing the stage
-  const sconce = (x, y, z) => { glow.push([x, y, z, , , , , , , 0xffc070]); steel.push([x, y - 0.12, z, 0.16, 0.3, 0.16]); lamp(x, y, z, 6, 0xffb060, 1.2); };
+  const pew = (x, z, n, set) => { // a row of linked chairs facing the stage: hidden seat and back colliders (crouch cover), the chairs drawn instanced
+    const w = n * 0.62, seats = set === 'Canvas_Oxblood' ? seatsR : seatsG;
+    hide(bx(x - w / 2, z - 0.28, x + w / 2, z + 0.28, 0.48, GREY)); hide(bx(x - w / 2, z + 0.2, x + w / 2, z + 0.32, 0.95, GREY));
+    for (let i = 0; i < n; i++) {
+      const cx = x - w / 2 + 0.31 + i * 0.62;
+      seats.push([cx, 0.47, z - 0.02, 0.56, 0.12, 0.5], [cx, 0.8, z + 0.25, 0.56, 0.6, 0.1]);
+      for (const dx of [-0.25, 0.25]) for (const dz of [-0.22, 0.24]) kit.push([cx + dx, 0.21, z + dz, 0.03, 0.42, 0.03, 0, 0, 0, DARK]);
+      kit.push([cx, 0.39, z, 0.5, 0.03, 0.03, 0, 0, 0, DARK]);
+    }
+  };
+  const sconce = (x, y, z) => { cyl.push([x, y, z, 0.11, 0.34, 0.11, 0, 0, 0, DARK]); glow.push([x, y + 0.2, z, , , , , , , 0xffc070], [x, y - 0.2, z, , , , , , , 0xffc070]); lamp(x, y, z, 8, 0xffb060, 1.2); }; // a cylinder that throws light up and down
+  const pendant = (x, z, y, r = 26, k = 1.6) => { // r: the paint shader's lamp falloff is steep (k squared), so a lamp 10 m up needs a long reach to pool on the floor // a dome shade hanging on its wire from the truss chord at the eaves
+    steel.push([x, (TOP + y) / 2, z, 0.02, TOP - y, 0.02]);
+    const shade = new THREE.Mesh(pendantGeo, pendantMat); shade.position.set(x, y, z); scene.add(shade);
+    glow.push([x, y - 0.2, z, , , , , , , 0xffd08a]); lamp(x, y - 0.3, z, r, 0xffc070, k);
+  };
+  const pendantGeo = new THREE.CylinderGeometry(0.14, 0.42, 0.34, 16, 1, true), pendantMat = Object.assign(paintMat({ color: 0x9aa0a8, metal: 0.6 }), { side: THREE.DoubleSide });
+  const ceilLamp = (x, y, z, r = 9) => { kit.push([x, y + 0.03, z, 0.5, 0.06, 0.5, 0, 0, 0, 0xd8d4cc]); glow.push([x, y - 0.03, z, , , , , , , 0xffe0b0]); lamp(x, y - 0.2, z, r, 0xffc880, 1.1); }; // a flush panel under a slab
 
   // floors: red polished concrete inside, plain concrete on the porch
-  blk(-W, N, W, S, 0.04, 'Concrete_WarmGray_B', 0, REDF, true);
+  blk(-W, N, W, S, 0.04, 'Concrete_WarmGray_B', 0, 0xd98b70, true);
+  for (let x = -W + 4; x < W; x += 4) joints.push([x, 0.041, (N + S) / 2, 0.03, 0.004, S - N]); // saw cuts in the polished slab, a 4 m grid
+  for (let z = N + 4; z < S; z += 4) joints.push([0, 0.041, z, 2 * W, 0.004, 0.03]);
   blk(-W - 6, S + 0.6, W + 6, S + 9, 0.04, 'Concrete_WarmGray_A');
   // shell: 13 m cream walls, the main door (6 x 4.5 m) in the south wall, navy skirting inside on every floor
-  blk(-W - 0.6, N - 0.6, W + 0.6, N, TOP, CREAM); blk(-W - 0.6, N, -W, S + 0.6, TOP, CREAM); blk(W, N, W + 0.6, S + 0.6, TOP, CREAM);
+  blk(-W - 0.6, N - 0.6, W + 0.6, N, TOP, CREAM);
+  // the side walls have real window openings (10 to 11.8 m, every 6 m) with navy bars, so the low sun lays their grid on the galleries and the hall
+  const WY0 = 10, WY1 = 11.8, WZ = [-24, -18, -12, -6, 0, 6, 12, 18, 24];
+  for (const s of [-1, 1]) {
+    const a = s < 0 ? -W - 0.6 : W, b = s < 0 ? -W : W + 0.6, fx = s * (W + 0.3);
+    blk(a, N, b, S + 0.6, WY0, CREAM); blk(a, N, b, S + 0.6, TOP - WY1, CREAM, WY1);
+    let z = N; for (const wz of WZ) { blk(a, z, b, wz - 1.8, WY1 - WY0, CREAM, WY0); z = wz + 1.8; } blk(a, z, b, S + 0.6, WY1 - WY0, CREAM, WY0);
+    hide(bx(a, N, b, S + 0.6, WY1 - WY0, GREY, WY0)); // the glass: nobody climbs out
+    for (const wz of WZ) {
+      for (let k = 0; k <= 8; k++) kit.push([fx, (WY0 + WY1) / 2, wz - 1.8 + k * 0.45, 0.1, WY1 - WY0, k % 8 ? 0.05 : 0.12, 0, 0, 0, FRAME]);
+      for (const y of [WY0 + 0.04, WY0 + 0.6, WY0 + 1.2, WY1 - 0.04]) kit.push([fx, y, wz, 0.1, 0.06, 3.6, 0, 0, 0, FRAME]);
+      if ((wz / 6 + s) % 2) decal('Grime_Water_Drip', s * (W - 0.02), WY0 - 1.3, wz + 0.4, 2.6, 2.6, -s * Math.PI / 2); // rain streaks under every other sill
+    }
+  }
   blk(-W, S, -3, S + 0.6, TOP, CREAM); blk(3, S, W, S + 0.6, TOP, CREAM); blk(-3, S, 3, S + 0.6, TOP - 4.5, CREAM, 4.5);
   for (const [x0, z0, x1, z1] of [[-W - 0.6, N - 0.6, W + 0.6, N], [-W - 0.6, N, -W, S + 0.6], [W, N, W + 0.6, S + 0.6], [-W, S, W, S + 0.6]]) blk(x0, z0, x1, z1, 1.4, CREAM, TOP); // up to the eaves: no sky between wall and roof
   for (const y of [0, L1, L2]) { bx(-W, N, -W + 0.06, S, 1.2, NAVY, y); bx(W - 0.06, N, W, S, 1.2, NAVY, y); }
@@ -6194,31 +6241,51 @@ function buildTemplo() {
   // the two side wings (s = -1 west, 1 east): gallery floors on columns, rails, stairs, doors and lamps
   for (const s of [-1, 1]) {
     const xi = s * IN, xo = s * W, lo = Math.min(xi, xo), hi = Math.max(xi, xo), mid = s * 17;
-    blk(lo, -22, hi, 26, 0.4, 'Concrete_WarmGray_A', L1 - 0.4); // first floor, the whole length
-    blk(lo, -22, hi, 14.5, 0.4, 'Concrete_WarmGray_A', L2 - 0.4); // second floor ends where its stair comes up
-    for (const y of [L1, L2]) bx(xi - s * 0.06, -22, xi, y === L1 ? 26 : 14.5, 0.5, NAVY, y - 0.45); // navy fascia on the slab edges
+    blk(lo, -22, hi, 26, 0.4, 'Concrete_WarmGray_B', L1 - 0.4, 0xd98b70, true); // first floor, the whole length
+    blk(lo, -14.5, hi, 14.5, 0.4, 'Concrete_WarmGray_B', L2 - 0.4, 0xd98b70, true); // second floor ends at both stairs (north and south)
+    for (const y of [L1, L2]) bx(xi - s * 0.06, y === L1 ? -22 : -14.5, xi, y === L1 ? 26 : 14.5, 0.5, NAVY, y - 0.45); // navy fascia on the slab edges
     for (let z = -21; z <= 25; z += 6) { // columns under the slab edge, sconces facing the hall
+      if (Math.abs(z) === 9) continue; // none where the catwalks land: they blocked the way on (user, 3 Dec)
       blk(xi + s * 0.05, z - 0.35, xi + s * 0.75, z + 0.35, TOP, CREAM); bx(xi + s * 0.03, z - 0.37, xi + s * 0.77, z + 0.37, 1.2, NAVY);
-      sconce(xi - s * 0.05, 3, z); if (z < 14) sconce(xi - s * 0.05, 7, z);
+      sconce(xi - s * 0.16, 3, z); if (z < 14) sconce(xi - s * 0.16, 7, z);
     }
-    // stairs from the hall up to the first floor (climbing toward the stage), the first floor's rail with a gap at the top
-    const xs0 = xi - s * 2.2, zTop = stairs(Math.min(xs0, xi - s * 0.05), Math.max(xs0, xi - s * 0.05), 12, -1, 0, L1, xs0);
-    blk(Math.min(xs0, xi), zTop - 2, Math.max(xs0, xi), zTop, 0.3, 'Concrete_WarmGray_B', L1 - 0.3, REDF, true); // landing
-    railZ(xi, -22, 26, L1, [[zTop - 2, zTop + 0.1]]); railX(26, lo, hi, L1); railX(-22, lo, hi, L1);
-    // stairs along the back wall from the first floor to the second; its rails leave the stair opening free
-    const xa = s * 17.1, xb = s * 19.9; stairs(Math.min(xa, xb), Math.max(xa, xb), 19.3, -1, L1, L2, xa);
-    railX(14.5, Math.min(xi, xa), Math.max(xi, xa), L2); railX(-22, lo, hi, L2);
-    railZ(xi, -22, 14.5, L2, [[-10.2, -7.8], [7.8, 10.2]]); // gaps where the catwalks land
+    for (let z = -18; z <= 24; z += 6) { ceilLamp(mid, L1 - 0.4, z); if (Math.abs(z) < 14) ceilLamp(mid, L2 - 0.4, z); } // the corridors under the slabs
+    // stairs from the hall up to the first floor, one in each team's half (climbing toward the middle), the first floor's rail with gaps at the tops
+    const xs0 = xi - s * 2.2, xr0 = Math.min(xs0, xi - s * 0.05), xr1 = Math.max(xs0, xi - s * 0.05);
+    const zTop = stairs(xr0, xr1, 12, -1, 0, L1, xs0), zTopN = stairs(xr0, xr1, -12, 1, 0, L1, xs0); // north pair added for team B (user, 3 Dec)
+    blk(Math.min(xs0, xi), zTop - 2, Math.max(xs0, xi), zTop, 0.3, 'Concrete_WarmGray_B', L1 - 0.3, REDF, true); // landings
+    blk(Math.min(xs0, xi), zTopN, Math.max(xs0, xi), zTopN + 2, 0.3, 'Concrete_WarmGray_B', L1 - 0.3, REDF, true);
+    railZ(xi, -22, 26, L1, [[zTopN - 0.1, zTopN + 2], [zTop - 2, zTop + 0.1]]); railX(26, lo, hi, L1); railX(-22, lo, hi, L1);
+    // stairs along the back wall from the first floor to the second, at both ends; their rails leave the openings free
+    const xa = s * 17.1, xb = s * 19.9; stairs(Math.min(xa, xb), Math.max(xa, xb), 19.3, -1, L1, L2, xa); stairs(Math.min(xa, xb), Math.max(xa, xb), -19.3, 1, L1, L2, xa);
+    railX(14.5, Math.min(xi, xa), Math.max(xi, xa), L2); railX(-14.5, Math.min(xi, xa), Math.max(xi, xa), L2);
+    railZ(xi, -14.5, 14.5, L2, [[-10.2, -7.8], [7.8, 10.2]]); // gaps where the catwalks land
     // flight cases on both floors and under the gallery, blue doors along the back wall
-    crate(s * 12.6, -12); crate(s * 12.6, -12, 1); crate(s * 16.5, 20); crate(s * 17.5, -18); crate(mid, 2, L1); crate(s * 18, -6, L2); crate(s * 18.2, -14, L1, 0.8, 1.6, 1.2);
-    for (const [z, y] of [[-18, 0], [-6, 0], [6, 0], [18, 0], [-12, L1], [0, L1], [12, L1], [-15, L2], [-3, L2], [6, L2]]) door(xo - s * 0.02, y, z, s);
-    for (let z = -24; z <= 24; z += 6) win(xo - s * 0.02, 10.9, z, s);
+    crate(s * 16.5, 20); crate(s * 17.5, -18); crate(mid, 2, L1); crate(s * 18, -6, L2); crate(s * 18.2, -10, L1, 0.8, 1.6, 1.2);
+    for (const [z, y] of [[-18, 0], [-6, 0], [6, 0], [18, 0], [-12, L1], [0, L1], [12, L1], [-9, L2], [-3, L2], [6, L2]]) door(xo - s * 0.02, y, z, s);
+    // back wall dressing from the concept: a roller shutter and a red-curtained doorway on the ground floor, another curtain upstairs,
+    // conduit runs under each slab with drops to breaker boxes
+    for (const zs of [0, s * 12]) {
+      const sg = new THREE.PlaneGeometry(3.2, 3.2); ribsAcross(sg, 3.2, 3.2, 0.8); const sh = new THREE.Mesh(sg, shutterMat); sh.position.set(xo - s * 0.04, 1.6, zs); sh.rotation.y = -s * Math.PI / 2; sh.receiveShadow = true; scene.add(sh);
+      kit.push([xo - s * 0.16, 3.35, zs, 0.3, 0.32, 3.5, 0, 0, 0, DARK]); for (const e of [-1.65, 1.65]) kit.push([xo - s * 0.08, 1.6, zs + e, 0.14, 3.2, 0.1, 0, 0, 0, DARK]);
+    }
+    for (const [zc, y] of [[-s * 12, 0], [-s * 6, L1]]) {
+      const bk = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.9), recessMat); bk.position.set(xo - s * 0.03, y + 1.45, zc); bk.rotation.y = -s * Math.PI / 2; scene.add(bk);
+      drape('Canvas_Oxblood', xo - s * 0.12, zc - 1.3, xo - s * 0.12, zc + 1.3, y + 2.95, 2.9);
+      kit.push([xo - s * 0.1, y + 3, zc, 0.2, 0.12, 2.9, 0, 0, 0, NAVY]);
+    }
+    for (const [y, z0, z1] of [[3.75, N + 1, S - 1], [L1 + 3.3, -14, 14], [L2 + 3.6, N + 1, S - 1]]) cyl.push([xo - s * 0.1, y, (z0 + z1) / 2, 0.045, z1 - z0, 0.045, Math.PI / 2, 0, 0, PIPE]);
+    for (const [z, y] of [[-15, 0], [9, 0], [-9, L1], [3, L1]]) {
+      cyl.push([xo - s * 0.1, y + 2.95, z, 0.035, 1.6, 0.035, 0, 0, 0, PIPE]);
+      kit.push([xo - s * 0.12, y + 1.75, z, 0.18, 0.75, 0.55, 0, 0, 0, 0x9ba3ad]); kit.push([xo - s * 0.22, y + 1.75, z + 0.12, 0.02, 0.5, 0.2, 0, 0, 0, 0x6d747d]);
+    }
   }
   // catwalks across the hall at the second floor, joined by a walk through the truss tower
   for (const zc of [-9, 9]) {
     blk(-IN, zc - 1.2, IN, zc + 1.2, 0.3, 'Metal_Diamond_Plate', L2 - 0.3, 0x50555f, true);
     railX(zc - 1.2, -IN, IN, L2, zc > 0 ? [[-1.2, 1.2]] : []); railX(zc + 1.2, -IN, IN, L2, zc < 0 ? [[-1.2, 1.2]] : []);
     for (const dz of [-1.1, 1.1]) steel.push([0, L2 - 0.55, zc + dz, 2 * IN, 0.5, 0.12]);
+    for (const x of [-12, -8, -4, 4, 8, 12]) ceilLamp(x, L2 - 0.36, zc, 13); // a row of lights under each catwalk, as in the concept
   }
   blk(-1.2, -7.8, 1.2, 7.8, 0.3, 'Metal_Diamond_Plate', L2 - 0.3, 0x50555f, true);
   railZ(-1.2, -7.8, 7.8, L2); railZ(1.2, -7.8, 7.8, L2);
@@ -6233,8 +6300,8 @@ function buildTemplo() {
 [cx, y + 1.2, cz, 0.08, 3.4, 0.08, r ? k * 0.85 : 0, 0, r ? 0 : k * 0.85]);
     steel.push([cx, y, cz, r ? 0.08 : 2.7, 0.12, r ? 2.7 : 0.08]);
   }
-  for (const [x, z] of [[-1.35, -1.35], [1.35, -1.35], [-1.35, 1.35], [1.35, 1.35]]) { glow.push([x, 11.6, z, , , , , , , 0xffd08a]); }
-  lamp(0, 11.4, 0, 14, 0xffc070, 1.5);
+  for (const [x, z] of [[-1.35, -1.35], [1.35, -1.35], [-1.35, 1.35], [1.35, 1.35]]) { cyl.push([x * 1.12, 11.55, z * 1.12, 0.13, 0.3, 0.13, 0, 0, 0, DARK]); glow.push([x * 1.12, 11.34, z * 1.12, , , , , , , 0xffd08a]); } // spot cans clamped to the tower top
+  lamp(0, 11.4, 0, 22, 0xffc070, 1.5);
   // stage: carpeted platform, steps, dark backdrop, red curtains and a light truss; the podium in the middle
   blk(-10, N, 10, -24, 1.2, 'Canvas_Oxblood');
   stairs(-4, 4, -22.4, -1, 0, 1.2, null, 'Canvas_Oxblood', 0xffffff);
@@ -6242,15 +6309,17 @@ function buildTemplo() {
   drape('Canvas_Oxblood', -10, -31.3, -7, -31.3, 10, 8.8); drape('Canvas_Oxblood', 7, -31.3, 10, -31.3, 10, 8.8);
   drape('Canvas_Oxblood', -10, -24.6, -7.6, -24.6, 10, 8.8); drape('Canvas_Oxblood', 7.6, -24.6, 10, -24.6, 10, 8.8);
   drape('Canvas_Oxblood', -10, -24.7, 10, -24.7, 10.2, 1.5);
+  for (const sd of [-1, 1]) { hide(bx(sd * 7.6, -24.7, sd * 10, -24.5, 8.8, GREY, 1.2)); hide(bx(sd * 7, -31.4, sd * 10, -31.2, 8.8, GREY, 1.2)); } // the curtain legs are solid: no walking or seeing through them
   steel.push([0, 9.9, -25.2, 20, 0.35, 0.35], [0, 9.9, -29, 20, 0.35, 0.35]);
-  for (const x of [-6, -2, 2, 6]) { glow.push([x, 9.6, -25.2, , , , , , , 0xffe0b0]); lamp(x, 9.4, -25.4, 9, 0xffd9a0, 1.3); }
-  for (const x of [-7, -3, 3, 7]) lamp(x, 1.5, -31.3, 5, 0x3b6bff, 2);
+  for (const x of [-6, -2, 2, 6]) { cyl.push([x, 9.55, -25.2, 0.15, 0.36, 0.15, 0, 0, 0, DARK]); glow.push([x, 9.34, -25.2, , , , , , , 0xffe0b0]); lamp(x, 9.2, -25.4, 14, 0xffd9a0, 1.3); }
+  for (const x of [-7, -3, 3, 7]) { cyl.push([x, 1.37, -30.9, 0.13, 0.34, 0.13, 0, 0, 0, DARK]); glow.push([x, 1.57, -30.9, , , , , , , 0x3b6bff]); lamp(x, 1.6, -31, 5, 0x3b6bff, 2); } // blue floor cans washing the backdrop
   blk(-0.4, -27.4, 0.4, -26.8, 1.2, 'Wood_Chestnut', 1.2);
   crate(-8.5, -25.6, 1.2); crate(8.5, -25.6, 1.2); crate(-8.9, -29, 1.2, 1, 1.4, 1); crate(8.9, -29, 1.2, 1, 1.4, 1);
   // the hall floor: chairs in rows (crouch cover), flight cases and planters
   pew(-7, -17, 6, 'Canvas_Oxblood'); pew(7, -17, 6, 'Canvas_Folds_Neutral'); pew(-8, -4, 5, 'Canvas_Folds_Neutral'); pew(8, -4, 5, 'Canvas_Oxblood');
   pew(-8, 5, 5, 'Canvas_Oxblood'); pew(8, 5, 5, 'Canvas_Folds_Neutral'); pew(-6, 16, 6, 'Canvas_Oxblood'); pew(6, 16, 6, 'Canvas_Folds_Neutral'); pew(0, 21, 5, 'Canvas_Oxblood');
   crate(3.9, 3.6); crate(-3.9, -3.4); crate(-3.9, -3.4, 1); crate(10.5, -21); crate(-10.5, 22.5);
+  crate(11, -1.5, 0, 0.8, 1.6, 1.2); crate(-11, 1.5, 0, 0.8, 1.6, 1.2); // standing cases on the side lanes: the 48 m runs by the columns had no cover near the hill
   planter(-5.5, -21.2); planter(5.5, -21.2); planter(-4.5, 26); planter(4.5, 26); planter(-9, 33.5, 3); planter(9, 33.5, 3); planter(-16, 34, 2.4); planter(16, 34, 2.4);
   // roof: steel trusses every 6 m (bottom chord, sloped top chords, verticals), purlins, a corrugated skin with skylight gaps, pendant lamps
   const roofY = (x) => TOP + 0.6 + 2.9 * (1 - Math.abs(x) / W), ang = Math.atan2(2.9, W), half = Math.hypot(W, 2.9);
@@ -6260,28 +6329,28 @@ function buildTemplo() {
     for (let x = -W + 4; x < W; x += 4) steel.push([x, (TOP + roofY(x)) / 2, z, 0.1, roofY(x) - TOP, 0.1]);
   }
   for (let x = -W + 2; x < W; x += 3) steel.push([x, roofY(x) + 0.2, 0, 0.14, 0.14, S - N]);
-  const roofMat = Object.assign(astraMat('Corrugated_Rusty'), { side: THREE.DoubleSide }), skyMat = new THREE.MeshBasicMaterial({ color: 0x6f9be8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, toneMapped: false });
+  const roofMat = Object.assign(astraMat('Corrugated_Rusty', 0xa9a6a0, true), { side: THREE.DoubleSide }), skyMat = new THREE.MeshBasicMaterial({ color: 0x6f9be8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, toneMapped: false });
   for (const sd of [-1, 1]) for (let z = N; z < S; z += 6) {
     const sky = (z / 6 + (sd > 0 ? 1 : 0)) % 2 === 0, seg = (a, b, mat, shadow) => { // a, b: share of the slope from the ridge
       const m = new THREE.Mesh(new THREE.PlaneGeometry(half * (b - a), Math.min(6, S - z)), mat), t = (a + b) / 2;
-      if (mat === roofMat) m.geometry.attributes.uv.array.forEach((v, i, arr) => { arr[i] = v * (i % 2 ? Math.min(6, S - z) : half * (b - a)) / 3; });
+      if (mat === roofMat) ribsAcross(m.geometry, half * (b - a), Math.min(6, S - z), 2); // galvanised grey, ribs running down the slope
       m.position.set(sd * W * t, roofY(sd * W * t) + 0.35, z + Math.min(6, S - z) / 2);
       m.quaternion.setFromEuler(_e4.set(-Math.PI / 2, 0, 0)).premultiply(_q4.setFromAxisAngle(_p4.set(0, 0, 1), -sd * ang)); // lay it flat, then tilt it down to the eave
       m.castShadow = shadow; m.receiveShadow = true; scene.add(m);
     };
     if (sky) { seg(0, 0.3, roofMat, true); seg(0.3, 0.45, skyMat, false); seg(0.45, 1, roofMat, true); } else seg(0, 1, roofMat, true);
   }
-  for (const x of [-7, 7]) for (const z of [-18, -6, 6, 18]) {
-    steel.push([x, (TOP + 10.6) / 2, z, 0.02, TOP - 10.6, 0.02]);
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.42, 0.34, 16, 1, true), Object.assign(paintMat({ color: 0x9aa0a8, metal: 0.6 }), { side: THREE.DoubleSide }));
-    shade.position.set(x, 10.5, z); scene.add(shade); glow.push([x, 10.3, z, , , , , , , 0xffd08a]); lamp(x, 10.2, z, 15, 0xffc070, 1.6);
-  }
+  for (const x of [-7, 7]) for (const z of [-18, -6, 6, 18, 24]) pendant(x, z, 10.5);
+  for (const z of [-18, 18]) pendant(0, z, 10.5);
+  for (const s of [-1, 1]) { for (const z of [-24, -12, 0, 12]) pendant(s * 17, z, 11.4, 13, 1.4); pendant(s * 17, 24, 10.4, 14, 1.4); } // the gallery corridors
   // south facade: portico on the door, the blue pilaster with the cross, blue window panels, lamps by the door
   for (const x of [-3.4, 3.4]) blk(x - 0.35, S + 0.6, x + 0.35, S + 2.6, 4.5, 'Concrete_WarmGray_A');
   blk(-4, S + 0.6, 4, S + 2.9, 0.6, 'Concrete_WarmGray_A', 4.5);
   bx(6, S + 0.6, 7.2, S + 1.1, TOP + 2, NAVY);
   blk(6.45, S + 0.7, 6.75, S + 1.0, 3.2, 'Plaster_Pale_Lime', TOP + 2); blk(5.6, S + 0.7, 7.6, S + 1.0, 0.3, 'Plaster_Pale_Lime', TOP + 3.9);
   for (const x of [-15, -10, 11, 16]) win(x, 8, S + 0.62, 0, true);
+  for (const x of [-18.9, -12.5, -6.5, 8.2, 13.5, 18.9]) blk(x - 0.35, S + 0.6, x + 0.35, S + 0.85, TOP + 1.4, 'Concrete_WarmGray_A', 0, 0xa4a4a2, true); // grey pilasters, as in the facade concept
+  bx(-W - 0.6, S + 0.6, W + 0.6, S + 0.95, 0.35, NAVY, TOP + 1.05); bx(-W - 0.6, S + 0.85, -4, S + 1.0, 0.25, NAVY, 4.6); bx(4, S + 0.85, W + 0.6, S + 1.0, 0.25, NAVY, 4.6); // blue coping and the first-floor band
   for (const x of [-4.4, 4.4]) sconce(x, 3.4, S + 0.75);
   // the porch is the edge of the world: invisible walls round it
   hide(bx(-W - 6.6, S + 9, W + 6.6, S + 9.6, 8, GREY)); hide(bx(-W - 6.6, S + 0.6, -W - 6, S + 9, 8, GREY)); hide(bx(W + 6, S + 0.6, W + 6.6, S + 9, 8, GREY));
@@ -6289,6 +6358,16 @@ function buildTemplo() {
   inst(new THREE.BoxGeometry(1, 1, 1), steelMat, steel, { shadow: true });
   inst(new THREE.BoxGeometry(1, 1, 1), paintMat({ color: RAIL, metal: 0.3 }), rails, { shadow: true });
   inst(new THREE.IcosahedronGeometry(1, 1), paintMat({ color: 0xffffff }), leaves);
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  inst(unit, paintMat({ color: 0xffffff, metal: 0.5 }), kit, { shadow: true });
+  inst(new THREE.CylinderGeometry(1, 1, 1, 12), paintMat({ color: 0xffffff, metal: 0.5 }), cyl, { shadow: true });
+  inst(unit, paintMat({ color: 0x6b3328 }), joints);
+  for (const [list, set] of [[seatsR, 'Canvas_Oxblood'], [seatsG, 'Canvas_Folds_Neutral']]) inst(unit, astraMat(set, set === 'Canvas_Folds_Neutral' ? 0xc9c6c2 : 0xffffff), list, { shadow: true });
+  // wear: cracks low on the walls, damp by the door, a puddle on the porch
+  decal('Spiderweb_Plaster_Crack', -12, 2.2, N + 0.02, 2.2, 2.2); decal('Spiderweb_Plaster_Crack', 13, 5.6, N + 0.02, 1.8, 1.8);
+  decal('Spiderweb_Plaster_Crack', W - 0.02, 6.2, -20, 2, 2, -Math.PI / 2); decal('Spiderweb_Plaster_Crack', -W + 0.02, 1.9, 15, 2, 2, Math.PI / 2);
+  decal('Grime_Water_Drip', -8, 2.4, S - 0.02, 3, 3, Math.PI); decal('Grime_Water_Drip', 9, 2.4, S - 0.02, 3, 3, Math.PI);
+  decal('Dirty_Water_Puddle', -12, 0.05, S + 4.5, 3, 3, 0.6, true); decal('Dirty_Water_Puddle', 14, 0.05, S + 6, 2.2, 2.2, 2.1, true);
   glows(glow, 1.6);
 }
 // windows and doors: flat painted panels on the walls (sx: which way the wall faces into the hall; facade: on the outside of the south wall)
@@ -6314,7 +6393,7 @@ function door(x, y, z, sx) {
 // shortcut: maps only ever load campo -> templo (leaving goes through a page reload); add a teardown if a room ever needs to change map
 const MAPS = {
   campo: { name: 'Campo de entrenamiento', desc: 'Al aire libre: bloques, muros de parkour y cornisas', A: [[0, 6], [-8, 4], [8, 6], [-22, 8], [22, 4]], B: [[-20, -14], [20, -22], [0, -20], [-6, -32], [12, -40]], hill: [0, -12, 5], solo: [0, 6] },
-  templo: { name: 'El Templo', desc: 'Escenario, galerías de dos pisos, pasarelas y torre', build: buildTemplo, A: [[-9, 22], [9, 22], [0, 27], [0, 34], [17, 12, 8.5], [-17, 0, 4.5]], B: [[-10, -12], [10, -12], [0, -27, 1.2], [-17, -12, 8.5], [17, 0, 4.5]], hill: [0, 0, 5.5], solo: [0, 24], dummies: [[0, 12], [-5, -10], [5, -10]] },
+  templo: { name: 'El Templo', desc: 'Escenario, galerías de dos pisos, pasarelas y torre', build: buildTemplo, A: [[-9, 22], [9, 22], [0, 27], [0, 34], [17, 12, 8.5], [-17, 0, 4.5]], B: [[-9, -20], [9, -20], [0, -27, 1.2], [-17, -12, 8.5], [17, 0, 4.5]], hill: [0, 0, 5.5], solo: [0, 24], dummies: [[0, 12], [-5, -10], [5, -10]] },
 };
 const MODES = {
   dm: { name: 'Todos contra todos', desc: 'Cada quien por su cuenta', goal: 15 },
@@ -6772,7 +6851,7 @@ function clipSpeeds(n, pos = false) { // pos: return limb positions (x, y, z fro
   }
   return out;
 }
-window.arenaDebug = { MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
+window.arenaDebug = { camera, renderFrame, aoPass, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
 // ---------- ASTRA menus: title / pause, hero select, controls ----------
 const ART = { ricardo: 'ricardo.webp', ismael: 'isma.webp', andres: 'andres.webp', jenny: 'jenny.webp', tefa: 'tefa.webp', fiorella: 'fiorella.png', sara: 'sara.webp', connie: 'connie.webp', milena: 'milena.webp', mauricio: 'mau.webp', rebe: 'rebecca.webp' };
 const FACE = { ricardo: 'ricardo-face.jpg', ismael: 'isma-face.jpg', andres: 'andres-face.jpg', jenny: 'jenny-face.jpg', tefa: 'tefa-face.jpg', fiorella: 'fiorella-face.png', sara: 'sara-face.jpg', connie: 'connie-face.jpg', milena: 'milena-face.jpg', mauricio: 'mau-face.jpg', rebe: 'rebecca-face.jpg' };
