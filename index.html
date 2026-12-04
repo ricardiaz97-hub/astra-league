@@ -806,6 +806,8 @@ const flat = (v) => { v.y = 0; return v.lengthSq() > 1e-6 ? v.normalize() : v.se
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
+const Q = { low: false, dyn: 1, maxTex: renderer.capabilities.maxTextureSize }; // quality tier; setQuality switches it with the device (CELULAR = low)
+renderer.domElement.addEventListener('webglcontextrestored', () => location.reload()); // phones drop the GPU context under memory pressure; three can't rebuild every target and texture, and a reload beats a frozen black screen
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap; // PCF honours shadow.radius: a wide soft edge for the brush to break up
 document.body.prepend(renderer.domElement);
@@ -1190,8 +1192,15 @@ composer.addPass(new RenderPass(scene, camera)); composer.addPass(kuwaharaPass);
 const lutPass = new LUTPass({ intensity: 0 }); lutPass.enabled = false; composer.addPass(lutPass);
 new LUTCubeLoader().load('luts/Cinematic-Teal.cube', (r) => { lutPass.lut = r.texture3D; });
 function sizeComposer() {
-  composer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * T.paintRes); composer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(Math.min(devicePixelRatio, Q.low ? 1 : 1.5) * T.paintRes * Q.dyn); composer.setSize(innerWidth, innerHeight);
   gradePass.uniforms.uRes.value.set(innerWidth, innerHeight);
+}
+// CELULAR tier: the game is fill-rate bound (the paint shader on every pixel), so: canvas and post at 1x, 1024 shadow map, no bloom,
+// and textures uploaded from now on capped at 512 (three downsizes them at upload; story mode goes from ~916 MB to ~181 MB of textures)
+function setQuality(low) {
+  Q.low = low; renderer.capabilities.maxTextureSize = low ? 512 : Q.maxTex;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : 2)); sizeComposer();
+  const s = low ? 1024 : 2048; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
 // ---------- atmosphere (story night): depth haze + volumetric lamps ----------
 // Lamp volumes port MicroAVL (AkiDevCat): each lamp is a sphere drawn additively and the light scattered along the view ray
@@ -1276,7 +1285,7 @@ function renderFrame() {
   if (!T.paintOn) { renderer.render(scene, camera); return; }
   if (T.paintRes !== paintResOn) { paintResOn = T.paintRes; sizeComposer(); }
   kuwaharaPass.enabled = T.paintRadius >= 1; akfMat.uniforms.radius.value = Math.round(T.paintRadius);
-  bloomPass.strength = T.bloom; gradePass.uniforms.uSat.value = T.sat; gradePass.uniforms.uGrain.value = T.grain; gradePass.uniforms.uVig.value = T.vignette;
+  bloomPass.strength = T.bloom; bloomPass.enabled = T.bloom > 0 && !Q.low; gradePass.uniforms.uSat.value = T.sat; gradePass.uniforms.uGrain.value = T.grain; gradePass.uniforms.uVig.value = T.vignette;
   gradePass.uniforms.uShadowG.value.setRGB(1, 1, 1).lerp(PAINT.uShadowTint.value, 0.25 * T.gradeAmt);
   gradePass.uniforms.uHighG.value.setRGB(1, 1, 1).lerp(_pc.setRGB(1, 0.95, 0.86), T.gradeAmt);
   lutPass.enabled = !!lutPass.lut && T.lutAmt > 0; lutPass.intensity = T.lutAmt;
@@ -6645,7 +6654,8 @@ function startArena() { // solo practice on the picked map: two companions join 
 // too; teammates are skipped in damageEnemy. King of the hill is counted by the host, once a second.
 // shortcut: hits are decided by the shooter (fine among friends), upgrade to host-checked hits if strangers ever play
 const MP = { on: false, host: false, ready: false, peer: null, conns: new Map(), code: '', map: 'templo', mode: 'dm', team: 0, teamOf: new Map(), teams: [0, 0],
-  ghosts: new Map(), score: {}, lastBy: null, lastByT: -9, sendT: 0, hillT: 0, hill: null, over: false, status: '' };
+  ghosts: new Map(), pend: new Set(), score: {}, lastBy: null, lastByT: -9, sendT: 0, hillT: 0, hill: null, over: false, status: '' };
+const MP_RELAY = new Set(['s', 'o', 'sh', 'hit', 'k']);
 const MP_MAX = 4, MP_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const r2 = (v) => Math.round(v * 100) / 100, v3 = (p) => [r2(p.x), r2(p.y), r2(p.z)];
 const mpMe = () => MP.peer?.id;
@@ -6775,9 +6785,10 @@ function mpOn(m) {
 }
 function mpConn(c) {
   const own = MP.peer; // PeerJS nulls c.provider on close, so remember which room this connection belongs to
-  if (MP.host && MP.conns.size >= MP_MAX - 1) { c.on('open', () => { c.send({ t: 'full', from: mpMe() }); setTimeout(() => c.close(), 500); }); return; }
+  if (MP.host && MP.conns.size + MP.pend.size >= MP_MAX - 1) { c.on('open', () => { c.send({ t: 'full', from: mpMe() }); setTimeout(() => c.close(), 500); }); return; }
+  if (MP.host) { MP.pend.add(c.peer); setTimeout(() => MP.pend.delete(c.peer), 15000); } // joins still opening hold a seat, so two at once can't make a fifth player
   c.on('open', () => {
-    MP.conns.set(c.peer, c);
+    MP.pend.delete(c.peer); MP.conns.set(c.peer, c);
     if (MP.host) { // the newcomer goes to the smaller team and learns the map, the mode and the score so far
       const n = [0, 0]; n[MP.team]++; for (const t of MP.teamOf.values()) n[t]++;
       const team = n[0] <= n[1] ? 0 : 1; MP.teamOf.set(c.peer, team);
@@ -6788,10 +6799,11 @@ function mpConn(c) {
   });
   c.on('data', (m) => {
     if (!m || typeof m !== 'object') return;
-    if (MP.host) { m.from = c.peer; mpSend(m, c.peer); } // the hub: stamp the sender, pass it on
+    if (MP.host) { if (!MP_RELAY.has(m.t)) return; m.from = c.peer; mpSend(m, c.peer); } // the hub: stamp the sender, pass on only what a player may say (cfg, hill, full and bye are the host's)
     mpOn(m);
   });
   c.on('close', () => {
+    MP.pend.delete(c.peer);
     if (own !== MP.peer) return; // a room left behind by REINTENTAR
     MP.conns.delete(c.peer); MP.teamOf.delete(c.peer); mpDrop(c.peer);
     if (MP.host) { mpSend({ t: 'bye', who: c.peer }); MP.status = `SALA ${MP.code} · ${MP.conns.size + 1} jugadores`; }
@@ -6823,7 +6835,7 @@ function mpReset() { // drop the dead room: back to no network, ready for mpStar
   const old = MP.peer;
   Object.assign(MP, { on: false, ready: false, wait: null, peer: null });
   try { old?.destroy(); } catch (err) { console.warn('peer destroy failed', err); }
-  for (const id of [...MP.ghosts.keys()]) mpDrop(id); MP.conns.clear(); MP.teamOf.clear(); mpBoard();
+  for (const id of [...MP.ghosts.keys()]) mpDrop(id); MP.conns.clear(); MP.pend.clear(); MP.teamOf.clear(); mpBoard();
 }
 function mpRetry() { const host = MP.host, code = host && MP.taken ? mpCode() : MP.code; MP.taken = false; mpReset(); mpStart(host, code); } // a host whose code was taken gets a new one
 function mpStart(host, code) {
@@ -6839,6 +6851,7 @@ function mpStart(host, code) {
     const opened = mpWait(15000, 'El servidor de salas no respondió en 15 s. ¿Hay internet?');
     peer.on('open', () => MP.wait?.ok());
     peer.on('error', (err) => { if (peer === MP.peer) mpFail(mpErrText(err, code)); });
+    peer.on('disconnected', () => setTimeout(() => { if (peer === MP.peer && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1000)); // lost the room server (phone slept, wifi blip): open games keep going, but a host takes no new joins until it reconnects
     ldStep('CONECTANDO AL SERVIDOR', 'servidor de salas de PeerJS');
     await opened;
     if (host) { peer.on('connection', mpConn); MP.status = `SALA ${code} · pasa el código a tus amigos`; mpBoard(); return; }
@@ -6863,7 +6876,7 @@ addEventListener('pagehide', () => MP.peer?.destroy());
 // (attack, hit, pain, jump/land, effort, breathing, cough, laughs and the rest), ambience beds and positional emitters around the level
 // (rain, night, wind, sea, fire, water runoff, electronics, a car left running), and vehicle sequences (the drop-off car, the enemy
 // trucks, the evac ship). Files load on first use; one-shots that aren't loaded yet are skipped that once.
-const NOX = { list: [], bufs: {}, loading: {}, groups: {}, warned: {}, bus: null, beds: [], emit: [], moving: [], pre: false };
+const NOX = { list: [], bufs: {}, loading: {}, groups: {}, warned: {}, bus: null, beds: [], emit: [], moving: [], pre: null };
 fetch('snd/nox/index.json').then((r) => r.json()).then((l) => { NOX.list = l; }).catch((err) => console.warn('nox index failed', err));
 const noxGroup = (re) => (NOX.groups[re] ??= NOX.list.filter((f) => new RegExp(re).test(f)));
 // a queue, 6 downloads at a time (the local server drops connections when asked for 1500 files at once); a failed file can be asked for again
@@ -7053,7 +7066,7 @@ function noxBoard() {
 const _lf = V(), _lu = V();
 function updateNox(dt) {
   if (!ac || !NOX.list.length || dt === 0) return;
-  if (!NOX.pre) { NOX.pre = true; NOX.list.filter((f) => /Footsteps|Voice_/.test(f)).forEach(noxLoad); }
+  if (NOX.pre !== STORY.on) { NOX.pre = STORY.on; for (const k of STORY.on ? ['street', 'tile', 'rock'] : ['dirt']) SURF[k].forEach((re) => noxGroup(re).forEach(noxLoad)); } // warm this level's common footsteps; the rest load on first use (preloading every step and voice took ~1200 files, ~200 MB decoded)
   const L = ac.listener, c = camera.position; camera.getWorldDirection(_lf); _lu.set(0, 1, 0).applyQuaternion(camera.quaternion);
   if (L.positionX) { L.positionX.value = c.x; L.positionY.value = c.y; L.positionZ.value = c.z; L.forwardX.value = _lf.x; L.forwardY.value = _lf.y; L.forwardZ.value = _lf.z; L.upX.value = _lu.x; L.upY.value = _lu.y; L.upZ.value = _lu.z; }
   for (const b of NOX.beds) { const v = b.volFn() * T.noxVol; if (v > 0.001 && !b.src) b.src = noxPlay(b.re, { loop: true, vol: 0 }); if (b.src) b.src.gain.gain.setTargetAtTime(v, ac.currentTime, 0.6); }
@@ -7105,7 +7118,7 @@ function clipSpeeds(n, pos = false) { // pos: return limb positions (x, y, z fro
   }
   return out;
 }
-window.arenaDebug = { ldGate, LDN, camera, renderFrame, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
+window.arenaDebug = { renderer, composer, sun, setQuality, Q, dynRes, mpConn, ldGate, LDN, camera, renderFrame, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useE, useX, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
 // ---------- ASTRA menus: title / pause, hero select, controls ----------
 const ART = { ricardo: 'ricardo.webp', ismael: 'isma.webp', andres: 'andres.webp', jenny: 'jenny.webp', tefa: 'tefa.webp', fiorella: 'fiorella.png', sara: 'sara.webp', connie: 'connie.webp', milena: 'milena.webp', mauricio: 'mau.webp', rebe: 'rebecca.webp' };
 const FACE = { ricardo: 'ricardo-face.jpg', ismael: 'isma-face.jpg', andres: 'andres-face.jpg', jenny: 'jenny-face.jpg', tefa: 'tefa-face.jpg', fiorella: 'fiorella-face.png', sara: 'sara-face.jpg', connie: 'connie-face.jpg', milena: 'milena-face.jpg', mauricio: 'mau-face.jpg', rebe: 'rebecca-face.jpg' };
@@ -7212,9 +7225,10 @@ function setDevice(d) {
   if (touchOn) {
     canvas.requestPointerLock = () => { document.documentElement.requestFullscreen?.().catch(() => {}); setTimeout(() => { if (!locked) onLock(true); }); }; // async like the real pointerlockchange, so a gate started just before has set LD.on
     document.exitPointerLock = () => { if (locked) onLock(false); };
-  } else { delete canvas.requestPointerLock; delete document.exitPointerLock; }
+  } else { delete document.exitPointerLock; canvas.requestPointerLock = () => Element.prototype.requestPointerLock.call(canvas)?.catch?.(() => {}); } // Chrome rejects a re-lock right after Esc; the menu just stays up for another click
   $('#mKeys').innerHTML = (touchOn ? TKEYS : KEYS).map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('');
   $('#mDev').textContent = touchOn ? 'CAMBIAR A PC' : 'CAMBIAR A CELULAR';
+  setQuality(touchOn);
 }
 const devGuess = () => localStorage.sbDevice || (matchMedia('(pointer:coarse)').matches ? 'mobile' : 'pc');
 function drawDevice() { const g = devGuess(); $('#dMobile').classList.toggle('sun', g === 'mobile'); $('#dPc').classList.toggle('sun', g === 'pc'); }
@@ -7270,7 +7284,18 @@ function aimAssist(dt) { // shortcut: nearest foe inside the cone, eased in; no 
 const clock = new THREE.Clock();
 setHero(0);
 showMenu(['heroes', 'controls'].includes(location.hash.slice(1)) ? location.hash.slice(1) : localStorage.sbDevice ? 'title' : 'device'); // #heroes / #controls deep-link a screen
-function loop() { requestAnimationFrame(loop); frame(Math.min(clock.getDelta(), 0.05)); }
+function loop() { requestAnimationFrame(loop); const dt = clock.getDelta(); dynRes(dt); frame(Math.min(dt, 0.05)); }
+// dynamic resolution: the paint shader makes the game fill-rate bound, so a slow GPU gets fewer pixels instead of fewer frames.
+// Once a second of play: over 18.5 ms a frame drops 10% (down to 0.6); three good seconds in a row win back 5%.
+// shortcut: reads the frame interval, so a display or browser capped at 30/50 Hz looks slow and sits at 0.6; move to GPU timer queries if that shows up
+const DYN = { t: 0, n: 0, good: 0 };
+function dynRes(dt) {
+  if (menuOn || LD.on || dt > 0.25) { DYN.t = DYN.n = 0; return; } // menus, loading and tab switches don't count
+  DYN.t += dt; DYN.n++; if (DYN.t < 1) return;
+  const ms = (DYN.t / DYN.n) * 1000; let s = Q.dyn; DYN.t = DYN.n = 0;
+  if (ms > 18.5) { s = Math.max(0.6, s - 0.1); DYN.good = 0; } else if (ms < 17.5 && ++DYN.good >= 3) { s = Math.min(1, s + 0.05); DYN.good = 0; }
+  s = Math.round(s * 100) / 100; if (s !== Q.dyn) { Q.dyn = s; sizeComposer(); }
+}
 function frame(dt, draw = true) { // one game frame; split out so arenaDebug.step can drive it without rAF
   let pdt = dt * T.timeScale;
   if (hitstop > 0) { hitstop -= dt; pdt = 0; }
