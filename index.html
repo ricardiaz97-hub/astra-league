@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1C1410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Sunburnt Arena</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700;1,800;1,900&family=Barlow:wght@500;600;700&display=swap">
 <style>
@@ -203,7 +207,7 @@
   .a-cast .c2{left:calc(var(--fx) + 47vh);top:-1.3vh;height:67vh;aspect-ratio:1086/1448;background-image:url(textures/menu/cast-chico.webp);animation-delay:60ms}
   .a-cast .c3{left:calc(var(--fx) - 13vh);top:28vh;height:112vh;aspect-ratio:1024/1536;background-image:url(textures/menu/duo-milena.webp);animation-delay:120ms}
   .a-cast .c4{left:calc(var(--fx) + 20.8vh);top:31.8vh;height:150vh;aspect-ratio:1086/1448;background-image:url(textures/menu/duo-ricardo.webp);animation-delay:180ms}
-  @media (max-width:700px){.a-cast{opacity:.35}}
+  @media (max-width:700px) and (orientation:portrait){.a-cast{opacity:.35}}
   #menu[data-s=heroes],#menu[data-s=squad]{--ax:2vw}
   #menu[data-s=heroes] .a-art,#menu[data-s=squad] .a-art{max-width:30vw;height:86vh}
   #menu[data-s=controls]{--ax:-80vw}
@@ -226,6 +230,8 @@
   #mpBoard small{display:block;font-size:11px;letter-spacing:.16em;color:var(--or)}
   #mpBoard .mpc{display:inline-block;margin:0 0 4px;padding:2px 18px 1px 12px;background:var(--or);color:var(--ink);clip-path:var(--para-s);font:italic 900 14px/1.4 var(--disp);letter-spacing:.14em}
   #mpBoard .mpc b{font-size:20px;letter-spacing:.22em}
+  #ui #mpBoard{display:none!important} /* the room card shows only in the pause menu (user, 3 Dec); showMenu moves it into #menu */
+  #menu #mpBoard{left:4vw;top:auto;bottom:5vh;transform:none;z-index:4}
   .a-scr>*,.a-nav>*{animation:c-in .4s cubic-bezier(.2,.8,.2,1) both}
   .a-nav>:nth-child(2){animation-delay:50ms}.a-nav>:nth-child(3){animation-delay:100ms}.a-nav>:nth-child(4){animation-delay:150ms}
   .a-logo{position:absolute;right:calc(var(--fx) + 11.5vh);top:6vh;margin:0;padding:0 16px 14px 0;font:italic 400 clamp(90px,22vh,260px)/.86 var(--big);letter-spacing:.005em;color:var(--ink);text-shadow:7px 7px 0 var(--or);transform:rotate(-6deg);transform-origin:right top;-webkit-mask:var(--distress) 0 0/200px 200px;mask:var(--distress) 0 0/200px 200px}
@@ -301,7 +307,7 @@
   .a-keys kbd{min-width:80px;text-align:center;font:italic 900 16px var(--disp);letter-spacing:.06em;color:var(--ink);padding:5px 12px;background:var(--cr);clip-path:var(--para-s)}
   .a-credit{position:absolute;right:12px;bottom:8px;z-index:2;font:italic 700 12px var(--disp);letter-spacing:.08em;color:var(--ink2)}
   @keyframes a-grow{from{width:0}}
-  @media (max-width:700px){.a-nav{right:16px;left:16px;width:auto}.a-nav .a-btn{font-size:34px;min-height:58px}.a-nav .a-btn.sun{font-size:42px;min-height:70px}.a-logo{font-size:64px}}
+  @media (max-width:700px) and (orientation:portrait){.a-nav{right:16px;left:16px;width:auto}.a-nav .a-btn{font-size:34px;min-height:58px}.a-nav .a-btn.sun{font-size:42px;min-height:70px}.a-logo{font-size:64px}}
   /* loading screen: one overlay for every wait (boot, story, arena maps, multiplayer, hero swaps); paper + slash like the sub-screens */
   #load{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;color:var(--ink);font-family:var(--body);background:var(--slash4) center/100% 100% no-repeat,var(--grain),var(--cr)}
   #load.on{display:block}
@@ -336,48 +342,61 @@
   @media (orientation:portrait){.a-dev{flex-direction:column;gap:5vh}.a-dev .a-btn{width:82vw;min-height:20vh;font-size:clamp(34px,10vw,56px)}.a-dev .a-btn.sun{font-size:clamp(34px,10vw,56px);min-height:20vh}.a-scr .a-devnote{font-size:14px}}
   .a-devnote{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);margin:0;font:italic 800 clamp(15px,2.6vh,20px) var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--cr);background:var(--ink);padding:6px 22px;clip-path:var(--para-s);white-space:nowrap}
   #touch,#rotate{display:none}
-  body.touch #touch{display:block;position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--sr:max(14px,env(safe-area-inset-right));--sl:max(14px,env(safe-area-inset-left))}
+  body.touch #touch{display:block;position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--sr:max(14px,env(safe-area-inset-right));--sl:max(14px,env(safe-area-inset-left));--u:calc(var(--z,1) * 1px)}
+  body.touch #ui{zoom:var(--z,1)}
   body.touch.menu-on #touch,body.touch.cine #touch > *{display:none}
   body.touch.cine::after{content:'TOCA // SALTAR'}
   body.touch canvas{touch-action:none}
-  #touch button{position:absolute;display:grid;place-items:center;width:var(--s,64px);height:var(--s,64px);padding:0;border:0;clip-path:var(--oct);background:rgba(28,20,16,.62);box-shadow:inset 0 0 0 3px var(--cr);color:var(--cr);font:italic 900 15px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase;touch-action:none}
-  #touch button.on{background:var(--or);color:var(--ink)}
-  #touch .t-fire{--s:112px;right:calc(var(--sr) + 18px);bottom:26px;background:rgba(242,106,27,.78);color:var(--ink);font-size:19px}
-  #touch .t-fire.on{background:var(--or-hi)}
-  #touch .t-jump{--s:78px;right:calc(var(--sr) + 150px);bottom:18px;font-size:17px}
-  #touch .t-dash{--s:66px;right:calc(var(--sr) + 146px);bottom:108px}
-  #touch .t-mel{--s:62px;right:calc(var(--sr) + 74px);bottom:150px}
-  #touch .t-par{--s:56px;right:calc(var(--sr) + 4px);bottom:150px}
-  #touch .t-e,#touch .t-x{--s:62px;right:calc(var(--sr) + 240px);font-size:26px;box-shadow:inset 0 0 0 3px var(--or)}
-  #touch .t-e{bottom:22px}
-  #touch .t-x{bottom:96px}
-  #touch .t-sm{--s:48px;font-size:13px}
-  #touch .t-rl{right:calc(var(--sr) + 10px);bottom:218px;font-size:20px}
-  #touch .t-sw{right:calc(var(--sr) + 70px);bottom:220px}
-  #touch .t-t{right:calc(var(--sr) + 216px);bottom:172px;font-size:20px}
-  #touch .t-pause{--s:46px;top:max(10px,env(safe-area-inset-top));right:var(--sr);bottom:auto;font-size:18px;letter-spacing:-.05em}
-  #tStick{position:absolute;left:calc(var(--sl) + 70px);bottom:70px;width:124px;height:124px;margin:0 0 -62px -62px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(243,230,204,.55);background:rgba(28,20,16,.3);pointer-events:none}
-  #tStick.on{box-shadow:inset 0 0 0 3px var(--cr)}
-  #tStick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--or);box-shadow:inset 0 0 0 3px var(--ink)}
+  #touch button{position:absolute;display:grid;place-items:center;width:var(--s,calc(64 * var(--u)));height:var(--s,calc(64 * var(--u)));padding:0;border:0;clip-path:var(--oct);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30,2.5 70,2.5 97.5,30 97.5,70 70,97.5 30,97.5 2.5,70 2.5,30' fill='rgba(28,20,16,.62)' stroke='%23F3E6CC' stroke-width='5'/%3E%3C/svg%3E") center/100% 100% no-repeat;color:var(--cr);font:italic 900 calc(15 * var(--u))/1 var(--disp);letter-spacing:.04em;text-transform:uppercase;touch-action:none}
+  #touch button.on{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30,2.5 70,2.5 97.5,30 97.5,70 70,97.5 30,97.5 2.5,70 2.5,30' fill='%23F26A1B' stroke='%23F3E6CC' stroke-width='5'/%3E%3C/svg%3E") center/100% 100% no-repeat;color:var(--ink)}
+  #touch .t-fire{--s:calc(112 * var(--u));right:calc(var(--sr) + calc(18 * var(--u)));bottom:calc(26 * var(--u));background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30,2.5 70,2.5 97.5,30 97.5,70 70,97.5 30,97.5 2.5,70 2.5,30' fill='rgba(242,106,27,.8)' stroke='%23F3E6CC' stroke-width='5'/%3E%3C/svg%3E") center/100% 100% no-repeat;color:var(--ink);font-size:calc(19 * var(--u))}
+  #touch .t-fire.on{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30,2.5 70,2.5 97.5,30 97.5,70 70,97.5 30,97.5 2.5,70 2.5,30' fill='%23FF9248' stroke='%23F3E6CC' stroke-width='5'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+  #touch .t-jump{--s:calc(78 * var(--u));right:calc(var(--sr) + calc(150 * var(--u)));bottom:calc(18 * var(--u));font-size:calc(17 * var(--u))}
+  #touch .t-dash{--s:calc(66 * var(--u));right:calc(var(--sr) + calc(146 * var(--u)));bottom:calc(108 * var(--u))}
+  #touch .t-mel{--s:calc(62 * var(--u));right:calc(var(--sr) + calc(74 * var(--u)));bottom:calc(150 * var(--u))}
+  #touch .t-par{--s:calc(56 * var(--u));right:calc(var(--sr) + calc(4 * var(--u)));bottom:calc(150 * var(--u))}
+  #touch .t-e,#touch .t-x{--s:calc(62 * var(--u));right:calc(var(--sr) + calc(240 * var(--u)));font-size:calc(26 * var(--u));background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='30,2.5 70,2.5 97.5,30 97.5,70 70,97.5 30,97.5 2.5,70 2.5,30' fill='rgba(28,20,16,.62)' stroke='%23F26A1B' stroke-width='5'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+  #touch .t-e{--s:calc(58 * var(--u));right:calc(var(--sr) + calc(242 * var(--u)));bottom:calc(24 * var(--u));background:none!important;color:transparent!important}
+  body.touch #abil{left:auto;transform:none;right:calc(max(14px,env(safe-area-inset-right)) + 242px);bottom:24px}
+  body.touch #abName{display:none}
+  #touch .t-x{bottom:calc(96 * var(--u))}
+  #touch .t-sm{--s:calc(48 * var(--u));font-size:calc(13 * var(--u))}
+  #touch .t-rl{right:calc(var(--sr) + calc(10 * var(--u)));bottom:calc(218 * var(--u));font-size:calc(20 * var(--u))}
+  #touch .t-sw{right:calc(var(--sr) + calc(70 * var(--u)));bottom:calc(220 * var(--u))}
+  #touch .t-t{right:calc(var(--sr) + calc(216 * var(--u)));bottom:calc(172 * var(--u));font-size:calc(20 * var(--u))}
+  #touch .t-pause{--s:calc(46 * var(--u));top:max(calc(10 * var(--u)),env(safe-area-inset-top));right:var(--sr);bottom:auto}
+  #touch .t-pause::before{content:'';width:calc(14 * var(--u));height:calc(18 * var(--u));background:linear-gradient(90deg,var(--cr) 0 calc(5 * var(--u)),transparent calc(5 * var(--u)) calc(9 * var(--u)),var(--cr) calc(9 * var(--u)))}
+  #tStick{position:absolute;left:calc(var(--sl) + calc(70 * var(--u)));bottom:calc(70 * var(--u));width:calc(124 * var(--u));height:calc(124 * var(--u));margin:0 0 calc(-62 * var(--u)) calc(-62 * var(--u));border-radius:50%;box-shadow:inset 0 0 0 calc(3 * var(--u)) rgba(243,230,204,.55);background:rgba(28,20,16,.3);pointer-events:none}
+  #tStick.on{box-shadow:inset 0 0 0 calc(3 * var(--u)) var(--cr)}
+  #tStick i{position:absolute;left:50%;top:50%;width:calc(56 * var(--u));height:calc(56 * var(--u));margin:calc(-28 * var(--u));border-radius:50%;background:var(--or);box-shadow:inset 0 0 0 calc(3 * var(--u)) var(--ink)}
   body.touch #credit,body.touch #photoHint{display:none!important}
   body.touch #hp{top:max(10px,env(safe-area-inset-top));bottom:auto;left:var(--sl,14px);width:230px;transform:scale(.85);transform-origin:0 0}
   body.touch #ult{top:max(8px,env(safe-area-inset-top));bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 56px);width:58px;height:58px}
   body.touch #ammo{top:max(10px,env(safe-area-inset-top));bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 126px);font-size:36px}
   body.touch #hero{display:none}
+  body.touch #mpBoard{top:max(8px,env(safe-area-inset-top));min-width:0;padding:4px 18px 6px 14px;font-size:12px;line-height:1.3}
+  body.touch #mpBoard .tm{font-size:14px}
+  body.touch #mpBoard small{font-size:9px}
+  body.touch #mpBoard .mpc{font-size:11px;margin:0 0 2px}
+  body.touch #mpBoard .mpc b{font-size:15px}
   body.touch #obj{top:64px}
   body.touch #civ{top:148px}
   body.touch #prompt{bottom:auto;top:84px}
   @media (orientation:portrait){body.touch #rotate{display:flex;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--slash4) center/cover no-repeat,var(--grain),var(--cr);text-align:center}}
   #rotate b{font:italic 400 clamp(44px,12vw,72px)/1 var(--big);color:var(--ink);-webkit-text-stroke:5px var(--cr);paint-order:stroke fill;text-shadow:4px 4px 0 var(--or)}
   #rotate small{font:italic 800 18px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--cr);background:var(--ink);padding:6px 20px;clip-path:var(--para-s)}
-  @media (max-height:500px){.a-h{font-size:40px;-webkit-text-stroke:4px var(--cr)}.a-foot{bottom:4vh}.a-foot .a-btn{min-width:130px;font-size:22px;min-height:46px}.a-foot .a-btn.sun{font-size:26px;min-height:50px}.a-keys{top:56%;gap:4px 24px}.a-keys div{font-size:13px;gap:8px}.a-keys kbd{min-width:64px;font-size:13px;padding:3px 8px}
+  /* a phone with the browser bar showing (~250px tall): px-sized cards shrink as a block, each from the corner it is anchored to */
+  @media (max-height:320px){.a-card.a-mp{transform:scale(.66);transform-origin:right top;max-height:calc((86vh - 60px) / .66)}.a-foot{transform:scale(.66);transform-origin:right bottom}.l-box{transform:scale(.66);transform-origin:left bottom}.l-sub{transform:scale(.66);transform-origin:left top}.a-dev,.a-keys{transform:translate(-50%,-50%) scale(.66)}.a-scr .a-stats{transform:scale(.5)}}
+  @media (max-height:500px){.a-grid{--fs:12vh;grid-template-columns:repeat(6,auto);gap:6px;left:30vw;top:18vh}.a-grid .a-face span{font-size:10px}.a-name b{font-size:10vh}.a-name small{font-size:13px;margin-top:6px}.a-name .stars{display:none}.a-scr[data-s=squad] .a-name{max-width:28vw}.a-scr[data-s=squad] .a-name b{font-size:6vh}.a-scr[data-s=squad] .a-name small{font-size:11px;padding:2px 10px}.a-stats{transform:scale(.7);transform-origin:right top;top:12vh}}
+  @media (max-height:500px){.a-logo{font-size:22vh}.a-sub .brush{font-size:3.2vh}.a-sub em{font-size:3.8vh}.a-tag{font-size:10px}.a-nav .a-btn{font-size:5.8vh}.a-nav .a-btn.sun{font-size:7vh}
+    .a-h{font-size:40px;-webkit-text-stroke:4px var(--cr)}.a-foot{bottom:4vh}.a-foot .a-btn{min-width:130px;font-size:22px;min-height:46px}.a-foot .a-btn.sun{font-size:26px;min-height:50px}.a-keys{top:56%;gap:4px 24px}.a-keys div{font-size:13px;gap:8px}.a-keys kbd{min-width:64px;font-size:13px;padding:3px 8px}
     .a-card.a-mp{top:14vh;width:min(600px,66vw);max-height:calc(86vh - 76px);gap:7px;padding:12px 30px 14px 24px}.a-chip{flex-basis:110px;padding:6px 14px 6px 12px;font-size:15px}.a-chip small{display:none}.a-mp .a-btn.sun{font-size:28px;min-height:48px}.a-mprow input{font-size:30px}.a-mprow .a-btn{min-height:46px;font-size:26px}}
 </style>
 </head>
 <body class="menu-on">
 <div id="touch">
   <div id="tStick"><i></i></div>
-  <button data-k="pause" class="t-pause" aria-label="Pausa">II</button>
+  <button data-k="pause" class="t-pause" aria-label="Pausa"></button>
   <button data-k="fire" class="t-fire">DISPARO</button>
   <button data-k="Space" class="t-jump">SALTO</button>
   <button data-k="KeyC" class="t-dash">DASH</button>
@@ -4065,7 +4084,7 @@ function updateHud(dt) {
   $('#buffs').innerHTML = buffs.map((b) => `${b.name} ${b.t.toFixed(1)}s`).join('<br>');
   let pr = STORY.prompt || '';
   if (cover.on) pr = !cover.low && (ads || mouseL) && !cover.lean ? 'Ve a una esquina para asomarte' : cover.low ? 'Q salir · Espacio saltar · Clic der. asomarse' : 'Q salir · Clic der. en la esquina para asomarte';
-  else if (!isMelee() && findCover()) pr = 'Q  cubrirse';
+  else if (!isMelee() && !touchOn && findCover()) pr = 'Q  cubrirse'; // touch has no cover button
   $('#prompt').style.display = pr ? 'block' : 'none'; $('#prompt').textContent = pr;
   comboT -= dt; if (comboT <= 0) combo = 0;
   const c = $('#combo'); c.style.opacity = combo > 1 ? 1 : 0; if (combo > 1) c.innerHTML = `${combo}<small> GOLPES</small>`;
@@ -7121,7 +7140,7 @@ function drawPicks() { // map and mode chips on the ARENA and MULTIJUGADOR scree
 }
 function showMenu(s) {
   if (s === 'heroes' && menuOn && menu.dataset.s !== 'heroes') menuFrom = menu.dataset.s;
-  menuOn = true; menu.dataset.s = s; document.body.classList.add('menu-on');
+  menuOn = true; menu.dataset.s = s; document.body.classList.add('menu-on'); menu.append($('#mpBoard'));
   if (s === 'title') pickI = HEROES.indexOf(H);
   if (s === 'squad') drawSquad();
   if (s === 'device') drawDevice();
@@ -7141,7 +7160,7 @@ function drawSquad() {
 }
 function closeMenu() {
   if (LD.on) { LD.close = true; return; } // still loading: the menu stays up until the scene is complete
-  menuOn = false; started = true; document.body.classList.remove('menu-on');
+  menuOn = false; started = true; document.body.classList.remove('menu-on'); $('#ui').append($('#mpBoard'));
   // the game is never played solo (user, 30 Nov): the arena gets two companions too
   if (!STORY.on && !MP.on && !STORY.allies.length) defaultSquad().forEach((id, i) => makeAlly(id, P.pos.x + (i ? 2 : -2), P.pos.z + 3, { slot: i }));
 }
@@ -7185,7 +7204,9 @@ $('#mKeys').innerHTML = KEYS.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).j
 // ---------- device (CELULAR / PC) and touch controls. CELULAR fakes pointer lock (phones have none) and feeds the same keys/mouse paths as PC ----------
 const TKEYS = [['Stick izq.', 'Moverse; al fondo corre'], ['Arrastrar der.', 'Mirar'], ['DISPARO', 'Disparar (mantener), golpe en cuerpo a cuerpo; apunta solo'], ['SALTO', 'Saltar, salto de pared'],
   ['DASH', 'Dash; corriendo = barrida'], ['GOLPE', 'Golpe rápido'], ['PARRY', 'Parry (toque) / bloqueo (mantener)'], ['E', 'Poder'], ['X', 'Definitiva'], ['R', 'Recargar'], ['ARMA', 'Cambiar arma'], ['T', 'Agarrar / ayudar (mantener)'], ['II', 'Pausa']];
-let touchOn = false;
+let touchOn = false, tZ = 1;
+const tScale = () => { tZ = Math.min(1, innerHeight / 375); document.documentElement.style.setProperty('--z', tZ.toFixed(3)); };
+tScale(); addEventListener('resize', tScale);
 function setDevice(d) {
   localStorage.sbDevice = d; touchOn = d === 'mobile'; document.body.classList.toggle('touch', touchOn);
   if (touchOn) {
@@ -7200,7 +7221,7 @@ function drawDevice() { const g = devGuess(); $('#dMobile').classList.toggle('su
 const tchEl = $('#touch'), stickEl = $('#tStick'), knob = stickEl.firstElementChild, tps = new Map();
 const tKey = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
 function setStick(x, y) { // 8-way onto WASD like the keyboard; a full push forward is the sprint (no Shift on a phone)
-  const R = 56, d = Math.hypot(x, y), m = Math.min(1, d / R), ax = d ? (x / d) * m : 0, ay = d ? (y / d) * m : 0;
+  const R = 56 * tZ, d = Math.hypot(x, y), m = Math.min(1, d / R), ax = d ? (x / d) * m : 0, ay = d ? (y / d) * m : 0;
   knob.style.transform = `translate(${ax * R}px,${ay * R}px)`;
   keys.KeyW = ay < -0.38; keys.KeyS = ay > 0.38; keys.KeyA = ax < -0.38; keys.KeyD = ax > 0.38; keys.ShiftLeft = m > 0.9 && ay < -0.6;
 }
