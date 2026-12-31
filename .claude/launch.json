@@ -4,8 +4,21 @@
     {
       "name": "astra",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["tools/serve.py", "8000"],
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8000"
+      ],
       "port": 8000
+    },
+    {
+      "name": "astra-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8002"
+      ],
+      "port": 8002,
+      "autoPort": false
     }
   ]
 }

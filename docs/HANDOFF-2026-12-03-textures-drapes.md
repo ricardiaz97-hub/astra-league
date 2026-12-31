@@ -2,11 +2,24 @@
 
 The game is `index.html` at the repo root, served by `.claude/launch.json` config `astra` at http://localhost:8000/.
 
-**Nothing from this session is committed.**
-- `index.html` is modified.
-- New and untracked: `textures/astra/` (about 50 MB), `textures/brushes/`, `outputs/texture-pack-review/`.
+**Committed** as `4fe32c5` on branch `sunburnt`. It is not pushed.
+- 8 big folders stay untracked on purpose, because the user chose to leave them: `Ricardo And Chats Story Mode/`, `chars/`, `props/`, `assets-lowpoly/`, `fx (1)/`, `mobs/`, `sounds/`, `outputs/`.
+- Don't commit them or add them to `.gitignore`.
 
-## NEXT SESSION: open decisions (ask the user, don't decide alone)
+## NEXT SESSION FOCUS (from the user): a multiplayer arena
+**We will work on a multiplayer arena.**
+- Nothing is built for it yet.
+- The existing arena mode is the starting point. In `window.arenaDebug` see `setMode`, `mode`, `HEROES`, `setHero` and `SPAWN`.
+- **Ask the user before building anything:**
+  - how many players
+  - the modes (deathmatch, team, objective)
+  - online or local/split-screen
+  - the netcode approach (P2P WebRTC or an authoritative server, and where it is hosted)
+  - which map: a new arena or the existing one
+  - whether bots fill empty slots
+- Keep the single `index.html` structure. Don't add a dependency without asking.
+
+## Open decisions from this session (ask the user, don't decide alone)
 1. **The old 3D far skyline hides the new painted skyline.** In `dressOlocuilta()`, after `const sky = []`, there are:
    - 90 dark boxes at r 230–290, 30–110 m tall, colour `0x0b1416`, using `skyMat`.
    - 26 additive `fire` planes: the burning city to the east.
