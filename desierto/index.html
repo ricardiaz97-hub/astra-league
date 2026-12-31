@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUNBURNT: Desierto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,800&family=Bebas+Neue&display=swap">
+<style>
+:root{--or:#F26A1B;--ink:#1C1410;--cr:#F3E6CC;--red:#E8352B;--blue:#3D7BFF}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ink);color:var(--cr);font:600 18px 'Barlow Condensed',sans-serif;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+body.play #hud{display:block}
+#x{position:absolute;left:50%;top:50%;--g:6px}
+#x i{position:absolute;background:var(--cr);box-shadow:0 0 0 1px #1c141099}
+#x i:nth-child(1),#x i:nth-child(2){width:8px;height:2px;top:-1px}#x i:nth-child(1){right:var(--g)}#x i:nth-child(2){left:var(--g)}
+#x i:nth-child(3),#x i:nth-child(4){width:2px;height:8px;left:-1px}#x i:nth-child(3){bottom:var(--g)}#x i:nth-child(4){top:var(--g)}
+#hit{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;background:linear-gradient(45deg,transparent 47%,var(--cr) 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--cr) 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}
+#hit.k{background:linear-gradient(45deg,transparent 44%,var(--red) 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--red) 44% 56%,transparent 56%)}
+#hurt{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 160px 40px var(--red)}
+.tag{background:var(--ink);padding:8px 22px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+#life{position:absolute;left:36px;bottom:34px;width:270px}
+#life b{display:block;height:12px;margin-top:4px;background:var(--or);transform-origin:left}
+#gun{position:absolute;right:36px;bottom:34px;text-align:right;min-width:190px}
+#gun strong{font:italic 800 46px/0.9 'Barlow Condensed'}#gun small{display:block;color:var(--or);font-size:18px}
+#speed{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);font:italic 800 26px 'Barlow Condensed';text-shadow:2px 2px 0 var(--ink)}
+#goal{position:absolute;left:0;top:0;white-space:nowrap;background:var(--or);color:var(--ink);padding:3px 14px;font:italic 800 19px 'Barlow Condensed'}
+#info{position:absolute;left:36px;top:30px}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:64px 'Bebas Neue';text-shadow:4px 4px 0 var(--ink);opacity:0;transition:opacity .25s;white-space:nowrap}
+#menu{position:fixed;inset:0;display:flex;align-items:center;background:linear-gradient(100deg,var(--cr) 0 44%,var(--or) 44% 46.5%,#1c1410cc 46.5%)}
+body.play #menu{display:none}
+#menu section{width:44%;padding:0 5vw;color:var(--ink)}
+h1{font:clamp(64px,10.5vw,170px)/.82 'Bebas Neue';transform:rotate(-4deg);transform-origin:left}
+h1 span{display:block;font-size:.44em;color:var(--or)}
+#sub{margin:22px 0;font-size:22px;max-width:30ch}
+button{font:34px 'Bebas Neue';color:var(--ink);background:var(--or);border:0;padding:12px 40px;box-shadow:6px 6px 0 var(--ink);cursor:pointer}
+button:hover:enabled,button:focus-visible{background:var(--ink);color:var(--cr);box-shadow:6px 6px 0 var(--or)}
+button:disabled{opacity:.6;cursor:progress}
+#reset{display:block;margin-top:18px;font:600 18px 'Barlow Condensed';background:none;box-shadow:none;padding:0;text-decoration:underline}
+aside{flex:1;padding:0 6vw}
+aside h2{font:34px 'Bebas Neue';color:var(--or);margin-bottom:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;font-size:20px}dt{font-weight:800;font-style:italic;color:var(--or)}
+label{display:grid;grid-template-columns:130px 1fr;align-items:center;margin-top:14px}input{accent-color:var(--or)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="hud">
+  <div id="hurt"></div><div id="x"><i></i><i></i><i></i><i></i></div><div id="hit"></div>
+  <div id="info" class="tag"></div><div id="goal"></div><div id="msg"></div><div id="speed"></div>
+  <div id="life" class="tag">VIDA<b></b></div><div id="gun" class="tag"><small></small><strong></strong></div>
+</div>
+<div id="menu">
+  <section><h1>SUNBURNT<span>DESIERTO</span></h1><p id="sub">Nueve puestos tomados por robots. Límpialos todos.</p><button id="go" disabled>CARGANDO</button><button id="reset">Empezar de cero</button></section>
+  <aside><h2>CONTROLES</h2><dl>
+    <dt>WASD</dt><dd>Correr</dd><dt>ESPACIO</dt><dd>Saltar, y otra vez en el aire</dd><dt>PARED</dt><dd>Salta junto a ella con W para correrla. Espacio para salir disparado</dd>
+    <dt>SHIFT o C</dt><dd>Deslizarte. Cuesta abajo ganas velocidad</dd><dt>CLIC</dt><dd>Disparar. Derecho para apuntar</dd><dt>1 a 6 o rueda</dt><dd>Cambiar arma</dd><dt>R</dt><dd>Recargar</dd><dt>F</dt><dd>Golpe cuerpo a cuerpo</dd><dt>ESC</dt><dd>Pausa</dd></dl>
+    <label>Sensibilidad<input id="sens" type="range" min="0.3" max="3" step="0.05" value="1"></label><label>Campo de visión<input id="fov" type="range" min="60" max="95" step="1" value="76"></label><label>Volumen<input id="vol" type="range" min="0" max="1" step="0.05" value="0.7"></label></aside>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
