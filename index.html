@@ -279,6 +279,7 @@
   .a-name{position:absolute;left:4vw;bottom:6vh}
   .a-scr[data-s=squad] .a-name{max-width:calc(100vw - 8vw - 440px)}
   .a-scr[data-s=squad] .a-name b{font-size:clamp(34px,4vw,64px)}
+  .a-scr[data-s=squad] .a-chips{flex-direction:column;align-items:flex-start}.a-scr[data-s=squad] .a-chip{flex:none;min-height:40px;padding:9px 24px 9px 18px;background:var(--ink);color:var(--cr);white-space:nowrap}.a-scr[data-s=squad] .a-chip.on{background:var(--or);color:var(--ink);box-shadow:inset 10px 0 0 var(--ink)}
   .a-name b{display:block;font:italic 900 clamp(48px,6vw,96px)/.9 var(--disp);text-transform:uppercase;color:var(--cr);text-shadow:5px 5px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink)}
   .a-name small{display:table;margin-top:10px;padding:3px 18px;font:italic 800 17px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--or);clip-path:var(--para-s)}
   .a-name .stars{display:flex;gap:4px;margin-top:10px}
@@ -555,7 +556,7 @@
   </section>
   <section class="a-scr" data-s="squad">
     <h1 class="a-h">ELIGE TU ESCUADRÓN</h1>
-    <div class="a-name"><b>Misión 1 · Mercado de Olocuilta</b><small id="mSqN"></small></div>
+    <div class="a-name"><div class="a-chips"><button class="a-chip on" data-mis="1" aria-pressed="true">1 · Mercado de Olocuilta</button><button class="a-chip" data-mis="2" aria-pressed="false">2 · Alcantarillas</button></div><small id="mSqN"></small></div>
     <div class="a-grid" id="mSqGrid"></div>
     <div class="a-foot"><button class="a-btn ink" data-go="title">VOLVER</button><button class="a-btn" data-go="arms">ARMAS</button><button class="a-btn sun" data-go="begin">COMENZAR</button></div>
   </section>
@@ -683,7 +684,9 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
 import { LUTCubeLoader } from 'three/addons/loaders/LUTCubeLoader.js';
-import { gouache, fitPaint, raise, PAINT_DEF, setPaint } from './gouache.js';
+import { buildSewer, sewerFlow, SEWER } from './sewer/index.js';
+import { gouache, wallPaint, paintBulb, cornerStrokes, fitPaint, raise, RAYS, rayUniforms, PAINT_DEF, setPaint } from './gouache.js';
+import { WATER_DEF, setWater } from './toonwater.js';
 
 // ---------- loading screen (#load, drawn by window.LDUI): one screen for every wait. Loaders without their own manager report to
 // DefaultLoadingManager, so its item counts are the real progress; failed files are kept to tell the player what is missing.
@@ -749,7 +752,7 @@ const TDEF = {
   squashMul: 0.35, squashK: 320, squashDamp: 16, camPunch: 1, hurtHitstop: 0.06,
   wallRunSpeed: 9, wallRunTime: 1.3, wallRunMin: 3, wallRunLift: 3.5, wallGrav: 0.22, wallSlide: 3, wallJumpUp: 9.5, wallJumpOut: 8, wallJumpMax: 8, mantleTime: 0.32, moveSpread: 1.25, hangDrop: 2, shimmySpeed: 1.4, hopReach: 2.6, hangClimbTime: 0.8,
   animAtkMul: 1, locoScale: 1, wpnRX: 0, wpnRY: 0, wpnRZ: 0, gunRX: 0, gunRY: 0, gunRZ: 0, gauntRX: 0, gauntRY: 0, gauntRZ: 0, gauntScale: 1,
-  olAmt: 0.7, olPx: 0.8, olSquad: 0.7, paintOn: 1, paintPreset: 6, palInt: 1, lutAmt: 0.2, keyAz: -50, keyEl: 40, keyAmt: 1, keyWarm: 1, charRig: 0.75, fillAmt: 1, rimAmt: 1, rimCut: 0.48, rimAz: 250, rimEl: 25, rim2Amt: 1, rim2Az: 115, rim2El: 20,
+  olAmt: 0.7, olPx: 0.8, olSquad: 0.7, paintOn: 1, paintPreset: 6, palInt: 1, lutAmt: 0.2, keyAz: -50, keyEl: 40, keyAmt: 1, keyWarm: 1, charRig: 0.75, fillAmt: 1, rimCut: 0.48,
   shadowK: 0.35, termSoft: 0.08, edgeAmt: 0.35, roughness: 1, specAmt: 0.2, delight: 0.15,
   gradeAmt: 0.5, sat: 1, bloom: 0.04, vignette: 0.25,
   ultGain: 0.08, freeUlt: 0, noCd: 0, timeScale: 1, fxElement: -1,
@@ -825,7 +828,7 @@ resetHT();
 // Jenny's construct models: her energy weapons in Lluvia de Armas and Arsenal
 const JENNY_ARMS = ['energy_riffle_jenny', 'energy_construct_sword_jenny', 'hand_cannon_jenny'];
 // graphics choices (GRÁFICOS in the menu), saved per device. The old Tab panel is gone (user, 30 Dec): what it had saved stays under its own key, unused, except the camera, view angle and mouse speed
-const GFX_DEF = { res: 100, auto: 1, sharp: 1, shadow: 2, aa: 1, bloom: 1, haze: 1, fps: 0, run: 0, lurch: 1, tilt: 2, vfov: 1, shk: 2, bob: 1, ...Object.fromEntries(Object.entries(PAINT_DEF).map(([k, v]) => ['p_' + k, v])) }; // p_: the paint shader's own settings
+const GFX_DEF = { contrast: 1, res: 100, auto: 1, sharp: 1, shadow: 2, aa: 1, bloom: 1, haze: 1, fps: 0, run: 0, lurch: 1, tilt: 2, vfov: 1, shk: 2, bob: 1, ...Object.fromEntries(Object.entries(PAINT_DEF).map(([k, v]) => ['p_' + k, v])), ...Object.fromEntries(Object.entries(WATER_DEF).map(([k, v]) => ['w_' + k, v])) }; // p_: the paint shader's own settings, w_: the water's
 const GFX_PRE = { BAJA: { res: 70, auto: 1, sharp: 1, shadow: 0, aa: 0, bloom: 0, haze: 0 }, MEDIA: { res: 85, auto: 1, sharp: 1, shadow: 1, aa: 1, bloom: 0, haze: 1 }, ALTA: { res: 100, auto: 1, sharp: 1, shadow: 2, aa: 1, bloom: 1, haze: 1 } };
 let GFX = { ...GFX_DEF };
 const OPT_T = { fp: [0, 1], fov: [60, 100], sens: [0.0005, 0.006] };
@@ -882,19 +885,19 @@ const PAINT = {
   uLampW: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, -1)) }, uLampD: { value: new Float32Array(12) }, uLampSh: { value: null }, uWorldFx: { value: 0 }, uWet: { value: 0 }, uLow: { value: 0 },
   uNoise: { value: null }, uEnv: { value: null }, uEnvOff: { value: 0.4393 },
   uShadowTint: { value: new THREE.Color() }, uBounceCol: { value: new THREE.Color() },
-  uRimA: { value: new THREE.Color() }, uRimB: { value: new THREE.Color() }, uRimAmt: { value: new THREE.Vector2(1, 1) }, uRimCut: { value: 0.36 }, // A: warm rim, B: teal rim
-  uKeyCol: { value: new THREE.Color(1, 1, 1) }, uKeyDirV: { value: new THREE.Vector3(0.6, 0.5, 0.6).normalize() }, uRimDirA: { value: new THREE.Vector3(-0.9, 0.4, -0.3).normalize() }, uRimDirB: { value: new THREE.Vector3(0.9, 0.3, -0.4).normalize() },
+  uRimCut: { value: 0.36 },
+  uKeyCol: { value: new THREE.Color(1, 1, 1) }, uKeyDirV: { value: new THREE.Vector3(0.6, 0.5, 0.6).normalize() },
 };
 // key: the sun for the world; characters get a camera-relative key (above, off-axis) so faces and folds are always sculpted.
 // metal comes from the model's metalness map when it has one, else from o.metal.
 const PAINT_GLSL = `
-uniform float uSoft, uShadowK, uEdge, uFill, uSpec, uRough, uCharRig, uRimCut; uniform vec2 uRimAmt;
+uniform float uSoft, uShadowK, uEdge, uFill, uSpec, uRough, uCharRig, uRimCut; 
 uniform float uDelight, uChar, uMasks, uMetal, uRoughMapAmt;
 uniform vec4 uLampP[12]; uniform vec3 uLampC[12]; uniform int uLampN; // lamps: view-space position + radius, colour
 #ifdef PAINT_MR
 uniform sampler2D uMR;
 #endif
-uniform vec3 uShadowTint, uBounceCol, uRimA, uRimB, uKeyCol, uKeyDirV, uRimDirA, uRimDirB;
+uniform vec3 uShadowTint, uBounceCol, uKeyCol, uKeyDirV;
 uniform sampler2D uCover; uniform vec4 uCoverBox; uniform float uCoverOn; uniform mat4 uViewInv;
 uniform vec4 uLampW[12]; uniform float uLampD[12]; uniform highp sampler2D uLampSh; uniform float uWorldFx, uWet, uEnvOff, uLow; uniform sampler2D uNoise, uEnv;
 vec3 pGeoN; uniform float uRough0; float pRough = 0.8, pRefl = 0.0; // the surface normal without its map, the packed roughness, how much of the screen reflection this pixel takes
@@ -906,7 +909,7 @@ float lampVis(vec4 l, vec3 p) {
 }
 vec3 skyEnv(vec3 d, float lod) { return textureLod(uEnv, vec2(atan(d.x, d.z) / 6.2831853 + uEnvOff, 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.14159265), lod).rgb; }
 float rimAt(vec3 N, vec3 V, vec3 D) { // a crisp band on the silhouette that faces D
-  float m = pow(1.0 - max(dot(N, V), 0.0), 2.0) * max(dot(N, D), 0.0), w = max(fwidth(m), 0.05);
+  float m = pow(1.0 - max(dot(N, V), 0.0), 2.0) * max(dot(N, D), 0.0), w = 0.05;
   return smoothstep(uRimCut - w, uRimCut + w, m);
 }
 vec3 rgb2hsv(vec3 c) {
@@ -952,6 +955,12 @@ vec3 paintShade(vec3 albedo, vec3 N, vec3 V) {
     if (up) pRefl = clamp((wF * 1.15 + 0.05) * (1.0 - smoothstep(0.12, 0.62, wRough)), 0.0, 0.85);
   }
   #endif
+  #ifdef PAINT_WALL
+  vec3 gw = normalize(mat3(uViewInv) * pGeoN); wallPigment(albedo, wp, gw); // dry brush over the texture; the same grain breaks the edge of every shadow
+  sh = clamp(sh + surfaceGrain * 1.2 * sh * (1.0 - sh), 0.0, 1.0); float mark = surfaceGrain, dab = wallB.b + 0.28 * wallB.a; vec3 lampAt = wp + wn * 0.2 + (wallB.rgb * 0.16) * min(k_wall, 1.3);
+  #elif defined(GOUACHE)
+  float mark = paintedNoise, dab = paintDab; vec3 lampAt = wp + wn * 0.2;
+  #endif
   float nl = dot(N, L), soft = uSoft * (1.0 + 1.2 * skin);
   #ifdef GOUACHE
   float form = gouBand(nl);
@@ -960,7 +969,7 @@ vec3 paintShade(vec3 albedo, vec3 N, vec3 V) {
   #endif
   float lit = form * smoothstep(0.25, 0.75, sh);
   float edge = smoothstep(0.0, 0.3, lit) * (1.0 - smoothstep(0.35, 0.9, lit)); // only the thin line where light turns to shadow
-  #ifdef GOUACHE
+  #ifdef PAINT_GOU
   edge = 0.0; // the brushed steps already draw that line
   #endif
   lit = max(lit, form * uChar * 0.25) * (1.0 - cov * 0.9); // characters keep a little shape inside cast shadows
@@ -977,14 +986,26 @@ vec3 paintShade(vec3 albedo, vec3 N, vec3 V) {
   vec3 env = mix(uShadowTint * 0.35, uKeyCol * 1.1 + uShadowTint * 0.4, smoothstep(-0.1, 0.35, dot(reflect(-V, N), upV)));
   col = mix(col, albedo * env, metal * 0.55 * (1.0 - cov * 0.5));
   float nh = max(dot(N, normalize(L + V)), 0.0);
-  col += uKeyCol * uSpec * lit * (smoothstep(0.5, 0.8, pow(nh, 6.0 / rough)) * 0.14 * (1.0 - metal) + smoothstep(0.55, 0.7, pow(nh, 80.0 / rough)) * 1.1 * metal);
+  vec3 gloss = vec3(0.0); // reflections go on top of the paint
+  gloss += uKeyCol * uSpec * lit * (smoothstep(0.5, 0.8, pow(nh, 6.0 / rough)) * 0.14 * (1.0 - metal) + smoothstep(0.55, 0.7, pow(nh, 80.0 / rough)) * 1.1 * metal);
   // rims on characters only: on flat world walls a grazing view lit the whole face
   #ifdef GOUACHE
-  col += (uRimA * uRimAmt.x * gouRim(N, V, uRimDirA) + uRimB * uRimAmt.y * gouRim(N, V, uRimDirB)) * (0.5 + 0.8 * albedo) * uChar * (1.0 - cov * 0.4);
+  // the edge light comes from what lights the place: every lamp below, and here the sun or the moon. Nothing else: no lamp, no rim
+  float rimEdge = gouEdge(N, V); vec3 rimTint = (0.5 + 0.8 * albedo) * uChar;
+  vec3 rimSum = vec3(0.0);
+  #if NUM_DIR_LIGHTS > 0
+    rimSum += uKeyCol * gouGate(dot(N, directionalLights[0].direction)) * sh * (1.0 - cov) * 0.5 * k_lampRim;
+  #endif
   #else
-  if (uChar > 0.0) col += (uRimA * uRimAmt.x * rimAt(N, V, uRimDirA) + uRimB * uRimAmt.y * rimAt(N, V, uRimDirB)) * (0.5 + 0.8 * albedo) * uChar * (1.0 - cov * 0.4);
+  vec3 plainRim = vec3(0.0); // characters without the brush kit (phones, the mannequin): a crisp band from the same lights
+  #if NUM_DIR_LIGHTS > 0
+    if (uChar > 0.0) plainRim += uKeyCol * rimAt(N, V, directionalLights[0].direction) * sh * (1.0 - cov);
+  #endif
   #endif
   vec3 Pv = -vViewPosition;
+  #ifdef PAINT_GOU
+  vec3 lampRGB = vec3(0.0), lampRim = vec3(0.0);
+  #endif
   for (int i = 0; i < 12; i++) {
     if (i >= uLampN) break;
     vec3 d = uLampP[i].xyz - Pv; float dist = length(d), k = clamp(1.0 - dist / uLampP[i].w, 0.0, 1.0);
@@ -993,19 +1014,56 @@ vec3 paintShade(vec3 albedo, vec3 N, vec3 V) {
     #else
     if (k <= 0.1) continue; // the last tenth of the radius adds under 0.1%: not worth the math
     #endif
-    vec3 ld = d / max(dist, 1e-3); float vis = uWorldFx > 0.5 ? lampVis(uLampW[i], wp + wn * 0.2) : 1.0;
+    vec3 ld = d / max(dist, 1e-3); 
+    #ifdef PAINT_GOU
+    float vis = uWorldFx > 0.5 ? lampVis(uLampW[i], lampAt) : 1.0;
+    #else
+    float vis = uWorldFx > 0.5 ? lampVis(uLampW[i], wp + wn * 0.2) : 1.0;
+    #endif
     float ln = max(dot(N, ld), 0.0), pool = smoothstep(0.0, 0.9, k * k) * (0.35 + 0.65 * smoothstep(0.0, 0.4, ln));
     pool *= mix(1.0, 0.12 + 0.88 * smoothstep(-0.2, 0.35, dot(ld, upV)), uLampD[i]); // a shade throws its light down
     // where the lamp is cut by a wall the edge burns orange for a hand's width, and a little bounce light stays in the shadow
-    col += albedo * uLampC[i] * pool * mix(vec3(1.0, 0.6, 0.4), vec3(1.0), smoothstep(0.0, 0.3, pool)) * mix(vec3(0.1, 0.085, 0.08), mix(vec3(1.0, 0.5, 0.22), vec3(1.0), smoothstep(0.35, 1.0, vis)), smoothstep(0.0, 0.35, vis));
+    vec3 lampIn = uLampC[i] * pool * mix(vec3(1.0, 0.6, 0.4), vec3(1.0), smoothstep(0.0, 0.3, pool)) * mix(vec3(0.1, 0.085, 0.08), mix(vec3(1.0, 0.5, 0.22), vec3(1.0), smoothstep(0.35, 1.0, vis)), smoothstep(0.0, 0.35, vis));
+    #ifdef PAINT_GOU
+    lampRGB += lampIn; lampRim += uLampC[i] * (vis * smoothstep(-0.08, 0.53, dot(N, ld)) * pow(k, 0.6)); // each lamp paints the edge that faces it, unless a wall is in the way
+    #else
+    col += albedo * lampIn; if (uChar > 0.0) plainRim += uLampC[i] * (vis * rimAt(N, V, ld) * pow(k, 0.6));
+    #endif
     #ifdef PAINT_WORLD
     if (uWorldFx > 0.5 && uLow < 0.5 && vis > 0.0 && wRough < 0.8) { // the lamp seen in the surface: GGX widened by the lamp's size, so wet floors stretch it into a streak
       vec3 H = normalize(ld + V); float nhl = max(dot(N, H), 0.0), lh = max(dot(ld, H), 0.0), a = wRough * wRough, a1 = min(a + 0.18 / max(dist, 1.0), 1.0), a2 = a1 * a1, q = nhl * nhl * (a2 - 1.0) + 1.0;
       float sp = a2 / (3.14159 * q * q) * (a / a1) * (a / a1 + 0.35) * (0.04 + 0.96 * pow(1.0 - lh, 5.0)) * 0.25 / (max(lh * lh, 0.1) * (a + 0.5));
-      col += uLampC[i] * min(sp * 2.0, 0.32) * smoothstep(0.0, 0.25, ln) * kS * kS * vis;
+      gloss += uLampC[i] * min(sp * 2.0, 0.32) * smoothstep(0.0, 0.25, ln) * kS * kS * vis;
     }
     #endif
   }
+  #ifdef PAINT_GOU
+  #ifdef GOUACHE
+  #define POOL_ROUGH 0.76
+  #else
+  #define POOL_ROUGH 0.34
+  #endif
+  // all lamps together become one painted pool, and the marks are laid once over the sum
+  float poolV, direct = clamp(lit * dot(uKeyCol, vec3(0.4)) * (0.4 + 0.6 * max(nl, 0.0)) * 1.2, 0.0, 1.0);
+  col += paintPool(albedo, lampRGB, mark, dab, fadeAt(length(vViewPosition), 27.0), POOL_ROUGH, poolV);
+  #ifdef GOUACHE
+  rimSum += lampRim * k_lampRim / (1.0 + 0.5 * max(lampRim.r, max(lampRim.g, lampRim.b))); /* many lamps at once blend, they don't burn out */ paintRim = rimSum * rimEdge * rimTint; col += paintRim;
+  paintLit = direct; paintPoolV = poolV; paintMetal = metal; paintSpec = smoothstep(0.67, 0.97, nh) * max(direct, min(poolV, 1.0));
+  col = gouMarks(col);
+  #else
+  float curved = clamp(length(fwidth(gw)) / max(1e-5, length(wallFp)), 0.0, 1.0);
+  #ifdef PAINT_WORLD
+  float rgh = uWorldFx > 0.5 ? wRough : 0.75;
+  #else
+  float rgh = 0.8;
+  #endif
+  col = wallMarks(col, albedo, pGeoN, V, direct, lampRGB, poolV, lampRim * k_lampRim, smoothstep(0.75, 0.97, nh) * direct, rgh, curved);
+  #endif
+  #endif
+  #ifndef PAINT_GOU
+  col += plainRim * (0.5 + 0.8 * albedo) * uChar;
+  #endif
+  col += gloss;
   #ifdef PAINT_WORLD
   if (uWorldFx > 0.5) { vec3 rw = normalize(mat3(uViewInv) * reflect(-V, N)); col += skyEnv(rw, wRough * 5.0) * wF * (1.0 - wRough * 0.8) * 1.3 * (1.0 - cov * 0.9) * smoothstep(-0.05, 0.45, rw.y); } // low rays would hit the buildings
   #endif
@@ -1015,20 +1073,21 @@ vec3 paintShade(vec3 albedo, vec3 N, vec3 V) {
 // o.char: character key + rims · o.masks: find the skin in the texture · o.metal: metalness without a map · o.mrMap: glTF map (G rough, B metal), read with the colour map's UVs
 function paintMat(o = {}) {
   const m = new THREE.MeshLambertMaterial({ color: o.color ?? 0xffffff, map: o.map || null, normalMap: o.normalMap || null, alphaMap: o.alphaMap || null, alphaTest: o.alphaTest || 0, transparent: !!o.transparent });
-  const own = { uDelight: { value: o.delight ?? 0 }, uChar: { value: o.char ?? 0 }, uMasks: { value: o.masks ?? 0 }, uMetal: { value: o.metal ?? 0 }, uMR: { value: o.mrMap || null }, uRough0: { value: o.rough ?? 0.8 } }, mr = !!(o.map && o.mrMap), gou = o.gou && !Q.low ? gouache() : null; // o.gou: brush strokes on characters and weapons (phones keep the plain paint)
+  const own = { uDelight: { value: o.delight ?? 0 }, uChar: { value: o.char ?? 0 }, uMasks: { value: o.masks ?? 0 }, uMetal: { value: o.metal ?? 0 }, uMR: { value: o.mrMap || null }, uRough0: { value: o.rough ?? 0.8 } }, mr = !!(o.map && o.mrMap), gou = o.gou && !Q.low ? gouache() : null, wall = !o.char && !Q.low ? wallPaint() : null; // o.gou: brush strokes on characters and weapons (phones keep the plain paint); everything that is not a character gets the architecture brush
   // o.world: wear, wetness and reflections; o.nr: the normal map is packed (RG normal, B roughness); o.rough: roughness without a map
-  if (mr) m.defines = { PAINT_MR: '' }; if (o.world) m.defines = { ...m.defines, PAINT_WORLD: '' }; if (gou) { m.defines = { ...m.defines, GOUACHE: '' }; m.gou = gou.u; }
+  if (mr) m.defines = { PAINT_MR: '' }; if (o.world) m.defines = { ...m.defines, PAINT_WORLD: '' }; if (gou) { m.defines = { ...m.defines, GOUACHE: '' }; m.gou = gou.u; } if (gou || wall) m.defines = { ...m.defines, PAINT_GOU: '' }; if (wall) m.defines.PAINT_WALL = '';
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, PAINT, own); if (gou) { Object.assign(sh.uniforms, gou.u); sh.vertexShader = gou.vertex(sh.vertexShader); sh.fragmentShader = gou.fragment(sh.fragmentShader); }
+    if (wall) Object.assign(sh.uniforms, wall.u);
     if (o.wind) sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' +
       `\n  transformed.z += sin(uTime * 2.1 + position.x * 1.7 + position.y * 2.3) * ${(o.wind * 0.05).toFixed(4)} * (1.0 - uv.y);`); // o.wind: cloth sway, more at the hem (uv.y 0)
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', () => (gou ? gou.pars : '') + PAINT_GLSL + '\nvoid main() {')
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', () => (gou ? gou.pars : wall ? wall.pars : '') + PAINT_GLSL + '\nvoid main() {')
       .replace('#include <opaque_fragment>', `  pGeoN = nonPerturbedNormal;${o.nr ? '' : ' pRough = uRough0;'}
   outgoingLight = paintShade(diffuseColor.rgb, normal, normalize(vViewPosition)) + totalEmissiveRadiance;${gou ? ' outgoingLight = gouInk(outgoingLight);' : ''}\n#include <opaque_fragment>${o.world && !o.transparent ? '\n  gl_FragColor.a = 1.0 - pRefl;' : ''}`); // opaque: alpha carries the reflection amount to the atmosphere pass
     if (o.nr) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
       'vec3 nr = texture2D( normalMap, vNormalMapUv ).xyz; pRough = nr.z; vec3 mapN = vec3( nr.xy * 2.0 - 1.0, 0.0 ); mapN.z = sqrt( max( 0.0, 1.0 - dot( mapN.xy, mapN.xy ) ) );'));
   };
-  m.customProgramCacheKey = () => 'paint5' + (o.world ? 'W' : '') + (o.nr ? 'n' : '') + (o.transparent ? 't' : '') + (mr ? 'r' : '') + (gou ? 'g' : '') + (o.wind ? 'w' + o.wind : '');
+  m.customProgramCacheKey = () => 'paint6' + (wall ? 'k' : '') + (o.world ? 'W' : '') + (o.nr ? 'n' : '') + (o.transparent ? 't' : '') + (mr ? 'r' : '') + (gou ? 'g' : '') + (o.wind ? 'w' + o.wind : '');
   m.userData.delight = own.uDelight;
   return m;
 }
@@ -1043,7 +1102,6 @@ const PAINT_PRESETS = [
   { name: 'Cian menta / coral', key: 0x5ed6c0, shadow: 0xf2917a },
   { name: 'Sol calido / verde azulado', key: 0xffd9a0, shadow: 0x2f6f78 },
 ];
-const RIM_TEAL = new THREE.Color(0x2fe0c8);
 const PAL_INT = [{ tint: 0.3, k: 0.65 }, { tint: 0.55, k: 1 }, { tint: 0.85, k: 1.35 }];
 let palK = 1;
 const paintSunCol = new THREE.Color();
@@ -1070,7 +1128,7 @@ function applyPaintPreset(i) {
   const p = PAINT_PRESETS[clamp(Math.round(i), 0, PAINT_PRESETS.length - 1)], it = PAL_INT[clamp(Math.round(T.palInt), 0, 2)];
   const W = new THREE.Color(1, 1, 1), key = new THREE.Color(0xfff4e6).lerp(new THREE.Color(p.key), it.tint), sh = new THREE.Color(0x9a9aa6).lerp(new THREE.Color(p.shadow), it.tint);
   sun.color.copy(key); sun.intensity = 3.3; sunOff = LOOK ? [-12, 9, 10] : [22, 18, 12]; paintSunCol.copy(key).multiplyScalar(sun.intensity / Math.PI);
-  PAINT.uShadowTint.value.copy(sh); PAINT.uBounceCol.value.copy(key).multiplyScalar(0.8); PAINT.uRimA.value.copy(key).lerp(W, 0.15); PAINT.uRimB.value.copy(RIM_TEAL);
+  PAINT.uShadowTint.value.copy(sh); PAINT.uBounceCol.value.copy(key).multiplyScalar(0.8);
   palK = it.k;
   const hex = (c) => '#' + c.getHexString();
   scene.background = paintSky([hex(sh.clone().multiplyScalar(0.35)), hex(sh.clone().lerp(key, 0.5).multiplyScalar(0.75)), hex(key.clone().lerp(W, 0.55))]);
@@ -1187,9 +1245,9 @@ function paintTex(t) { // colour map in, painted copy out (cached: skins built f
   paintedTex.set(t, out.texture); return out.texture;
 }
 const gradePass = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, 
-  uSharp: { value: 0 }, uPx: { value: new THREE.Vector2(1, 1) }, uSat: { value: 1 }, uVig: { value: 0.9 }, uShadowG: { value: new THREE.Color() }, uHighG: { value: new THREE.Color(1, 0.97, 0.9) } },
+  uSharp: { value: 0 }, uPx: { value: new THREE.Vector2(1, 1) }, uSat: { value: 1 }, uCon: { value: 1 }, uVig: { value: 0.9 }, uShadowG: { value: new THREE.Color() }, uHighG: { value: new THREE.Color(1, 0.97, 0.9) } },
   vertexShader: FSV, fragmentShader: `
-uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uSharp, uSat, uVig; uniform vec3 uShadowG, uHighG; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uSharp, uSat, uCon, uVig; uniform vec3 uShadowG, uHighG; varying vec2 vUv;
 void main() {
   vec3 c = texture2D(tDiffuse, vUv).rgb;
   if (uSharp > 0.0) { // sharpen, held between the darkest and brightest neighbour so edges get no halo
@@ -1199,6 +1257,7 @@ void main() {
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(l), c, uSat), 0.0);
   c *= mix(uShadowG, uHighG, smoothstep(0.02, 0.5, l)); // split toning: shadows lean to the palette's shadow hue
+  c *= pow(max(l, 1e-4) / 0.14, uCon - 1.0); // contrast around a grey brighter than most of the night levels, so it mainly deepens the shadows; scales all three channels alike, so the hue stays
   vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * uVig;
   c = mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) / 0.2)), step(0.8, c)); // soft shoulder: brights roll off instead of clipping to flat white
   gl_FragColor = vec4(c, 1.0);
@@ -1225,8 +1284,10 @@ let shTick = 0;
 function applyGfx() {
   if (!GFX.auto) Q.dyn = 1; sizeComposer(); renderer.shadowMap.autoUpdate = false; $('#fps').style.display = GFX.fps ? 'block' : 'none';
   const s = Q.low || GFX.shadow < 2 ? 1024 : 2048; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-  sun.castShadow = Q.low || GFX.shadow > 0;
+  sun.castShadow = STORY.level !== 2 && (Q.low || GFX.shadow > 0);
   for (const k in PAINT_DEF) setPaint(k, GFX['p_' + k]);
+  for (const k in WATER_DEF) setWater(k, GFX['w_' + k]);
+  gradePass.uniforms.uCon.value = GFX.contrast;
 }
 // ---------- atmosphere (story night): depth haze + volumetric lamps ----------
 // Lamp volumes port MicroAVL (AkiDevCat): each lamp is a sphere drawn additively and the light scattered along the view ray
@@ -1235,32 +1296,51 @@ function applyGfx() {
 for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture = new THREE.DepthTexture(1, 1);
 const VOL_MAX = 24;
 const volMat = new THREE.ShaderMaterial({
-  uniforms: { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 0.05 }, uFar: { value: 500 }, uK: { value: 0.05 }, uScat: { value: 0.6 }, uLampSh: PAINT.uLampSh },
-  vertexShader: `attribute float aRow; varying float vRow; varying vec3 vW, vC; varying vec4 vL;
-void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vRow = aRow;
+  uniforms: { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 0.05 }, uFar: { value: 500 }, uK: { value: 0.05 }, uScat: { value: 0.6 }, uLampSh: PAINT.uLampSh, ...rayUniforms() },
+  vertexShader: `attribute float aRow, aDown; varying float vRow, vDown; varying vec3 vW, vC; varying vec4 vL;
+void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vRow = aRow; vDown = aDown;
   vL = vec4((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, length(instanceMatrix[0].xyz)); vC = instanceColor;
   gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: `#include <packing>
-uniform sampler2D tDepth; uniform highp sampler2D uLampSh; uniform vec2 uRes; uniform float uNear, uFar, uK, uScat; varying vec3 vW, vC; varying vec4 vL; varying float vRow;
+uniform sampler2D tDepth; uniform highp sampler2D uLampSh; uniform vec2 uRes; uniform float uNear, uFar, uK, uScat; varying vec3 vW, vC; varying vec4 vL; varying float vRow, vDown;
+${RAYS}
+float scatter(float x0, float x1, float y2, float r2, out float a0, out float a1, out float J) { // light met between two points of the ray, in closed form
+  J = inversesqrt(uScat + y2); a0 = atan(x0 * J); a1 = atan(x1 * J); return max(((a1 - a0) * J - (x1 - x0) / (r2 + uScat)) * (1.0 / uScat) / (1.0 / uScat - 1.0 / (r2 + uScat)), 0.0);
+}
 void main() {
-  vec3 ro = cameraPosition, rd = normalize(vW - ro), fwd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  vec3 ro = cameraPosition, rd = normalize(vW - ro); float pix = max(1e-6, length(fwidth(rd)) * 0.6); vec3 fwd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   float eD = -perspectiveDepthToViewZ(texture2D(tDepth, gl_FragCoord.xy / uRes).x, uNear, uFar) / max(dot(rd, fwd), 1e-3);
   vec3 oc = ro - vL.xyz; float R = vL.w, b = dot(rd, oc), h = b * b - dot(oc, oc) + R * R; if (h < 0.0) discard;
   h = sqrt(h); float t0 = max(-b - h, 0.0), t1 = min(-b + h, eD); if (t1 <= t0) discard;
-  vec3 v = ro + rd * t0 - vL.xyz; float L = t1 - t0, x0 = dot(rd, v), y2 = max(dot(v, v) - x0 * x0, 0.0);
-  float J = inversesqrt(uScat + y2), i = (atan((x0 + L) * J) - atan(x0 * J)) * J;
-  float r2 = R * R; i = (i - L / (r2 + uScat)) * (1.0 / uScat) / (1.0 / uScat - 1.0 / (r2 + uScat));
-  if (vRow > -0.5) { // walls and columns cut the halo into shafts: five looks at the lamp's shadow row, spaced by angle so most fall near the bulb
-    float a0 = atan(x0 * J), a1 = atan((x0 + L) * J), n = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))), s = 0.0;
-    for (int k = 0; k < 5; k++) { float t = tan(mix(a0, a1, (float(k) + n) / 5.0)) / J - x0; vec2 p = v.xz + rd.xz * t;
-      s += step(length(p), texelFetch(uLampSh, ivec2(int(fract(atan(p.y, p.x) / 6.2831853) * 1024.0) % 1024, int(vRow + 0.5)), 0).r); }
-    i *= s / 5.0;
+  // distances along the ray count from its closest point to the lamp
+  vec3 off = oc - rd * b; float r2 = R * R, y2 = dot(off, off), lo = t0 + b, hi = t1 + b, a0, a1, J, soft = scatter(lo, hi, y2, r2, a0, a1, J), i = soft;
+  if (vDown > 0.5) { // under a shade the light is a cone, with a faint glow left around the bulb
+    const float C2 = 0.587; float dv = -rd.y, ov = -off.y, A = dv * dv - C2, B = dv * ov, D = B * B - A * (ov * ov - C2 * y2); // half angle 40 degrees
+    if (dv > 1e-5) lo = max(lo, -ov / dv); else if (dv < -1e-5) hi = min(hi, -ov / dv);
+    if (D > 0.0 && abs(A) > 1e-5) { float m = -B / A, s = sqrt(D) / abs(A); if (A < 0.0) { lo = max(lo, m - s); hi = min(hi, m + s); } else if (dv > 0.0) lo = max(lo, m + s); else hi = min(hi, m - s); } else if (A < 0.0) hi = lo;
+    i = hi > lo ? scatter(lo, hi, y2, r2, a0, a1, J) * 1.35 : 0.0; soft *= 0.3;
   }
-  gl_FragColor = vec4(vC * max(i, 0.0) * uK, 1.0); }`,
+  float x = tan((a0 + a1) * 0.5) / J;
+  if (vRow > -0.5) { // walls and columns cut the halo into shafts: five looks at the lamp's shadow row, spaced by angle so most fall near the bulb
+    float n = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))), s = 0.0;
+    for (int k = 0; k < 5; k++) { vec2 p = off.xz + rd.xz * (tan(mix(a0, a1, (float(k) + n) / 5.0)) / J);
+      s += step(length(p), texelFetch(uLampSh, ivec2(int(fract(atan(p.y, p.x) / 6.2831853) * 1024.0) % 1024, int(vRow + 0.5)), 0).r); }
+    i *= s / 5.0; soft *= s / 5.0;
+  }
+  vec3 lit = vC * i;
+  if (k_rays > 0.0 && i * uK * max(vC.r, max(vC.g, vC.b)) > 0.004) { // the painted marks lie on the light's own planes, around the middle of what the ray crosses
+    vec3 c = off + rd * x, wt = pow(abs(rd.zxy), vec3(8.0)); wt /= max(1e-4, wt.x + wt.y + wt.z); float far = x - b, m = clamp(R / 5.0, 0.8, 2.2), px = pix * far / m, seed = fract(dot(vL.xz, vec2(0.137, 0.271))) * 12.0, dens = (1.0 - smoothstep(0.1, 0.93, length(c) / R)) * smoothstep(1.0, 3.5, far), on = (vDown > 0.5 ? 1.0 : 0.45) * (1.0 - smoothstep(20.0, 30.0, far));
+    if (on > 0.0 && dens > 0.0) {
+    vec3 q = vec3(c.x, -c.y, c.z) / m, P = vec3(0.0); wt *= step(0.05, wt); wt /= max(1e-4, wt.x + wt.y + wt.z);
+    if (wt.x > 0.02) P += wt.x * beamPatch(q.xy, px, i, vC, seed, 0.84, dens); if (wt.y > 0.02) P += wt.y * beamPatch(q.zy, px, i, vC, seed + 7.0, 0.84, dens); if (wt.z > 0.02) P += wt.z * beamPatch(q.xz, px, i, vC, seed + 13.0, 0.84, dens);
+    lit = mix(lit, P, on); }
+  }
+  if (vDown > 0.5) lit += vC * soft;
+  gl_FragColor = vec4(lit * uK, 1.0); }`,
   side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false,
 });
 const volMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), volMat, VOL_MAX);
-volMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(VOL_MAX * 3), 3); volMesh.geometry.setAttribute('aRow', new THREE.InstancedBufferAttribute(new Float32Array(VOL_MAX).fill(-1), 1)); volMesh.frustumCulled = false; volMesh.count = 0;
+volMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(VOL_MAX * 3), 3); volMesh.geometry.setAttribute('aRow', new THREE.InstancedBufferAttribute(new Float32Array(VOL_MAX).fill(-1), 1)); volMesh.geometry.setAttribute('aDown', new THREE.InstancedBufferAttribute(new Float32Array(VOL_MAX), 1)); volMesh.frustumCulled = false; volMesh.count = 0;
 const volScene = new THREE.Scene(); volScene.add(volMesh);
 const hazeNoise = new THREE.TextureLoader().load('fx/noise_soft.png'); hazeNoise.wrapS = hazeNoise.wrapT = THREE.RepeatWrapping; PAINT.uNoise.value = hazeNoise;
 const hazeMat = new THREE.ShaderMaterial({
@@ -1313,8 +1393,8 @@ const atmoPass = new AtmoPass(); atmoPass.enabled = false; composer.insertPass(a
 // lamp volumes: the nearest lamps (nightFrame sorts them), a bit smaller than their light radius
 function volFrame(ls) {
   let n = 0;
-  for (const [l] of ls) { if (n >= VOL_MAX || l.vol === 0) continue; const s = l.r * (l.vol || 0.75); volMesh.setMatrixAt(n, _m4v.makeScale(s, s, s).setPosition(l.p)); volMesh.setColorAt(n, l.c); volMesh.geometry.attributes.aRow.array[n] = STORY.on ? l.row ?? -1 : -1; n++; }
-  volMesh.count = n; volMesh.geometry.attributes.aRow.needsUpdate = true; volMesh.instanceMatrix.needsUpdate = true; volMesh.instanceColor.needsUpdate = true;
+  for (const [l] of ls) { if (n >= VOL_MAX || l.vol === 0) continue; const s = l.r * (l.vol || 0.75); volMesh.setMatrixAt(n, _m4v.makeScale(s, s, s).setPosition(l.p)); volMesh.setColorAt(n, l.c); volMesh.geometry.attributes.aRow.array[n] = STORY.on ? l.row ?? -1 : -1; volMesh.geometry.attributes.aDown.array[n] = l.down || 0; n++; }
+  volMesh.count = n; volMesh.geometry.attributes.aRow.needsUpdate = volMesh.geometry.attributes.aDown.needsUpdate = true; volMesh.instanceMatrix.needsUpdate = true; volMesh.instanceColor.needsUpdate = true;
 }
 const _m4v = new THREE.Matrix4();
 const _pc = new THREE.Color();
@@ -1327,7 +1407,7 @@ const DOORS = [[59.4, -3, 3], [47.4, -4, 4]], CUT = { n: -1, list: [], cut: [], 
 const PLACES = [[-46, -22, 25, 47.4, 22], [-27, -57, 10.3, -22, 13.9], [10.3, -63.5, 47.5, -21.4, 13.9], [-33, -102, 37, -57, 4], [-13.1, -122.6, 13.1, -102, 5], [13.1, -122.6, 56, -104, 4], [38, -190, 114, -126, 4]], JOIN = ['1', '023', '1', '14', '35', '46', '5'];
 const placeOf = (x, z) => PLACES.findIndex((p) => x > p[0] && z > p[1] && x < p[2] && z < p[3]);
 function cutPlaces(c) {
-  const at = c.y < 9 ? placeOf(c.x, c.z) : -1; if (at < 0) return;
+  const at = c.y < (STORY.level === 2 ? 60 : 9) ? placeOf(c.x, c.z) : -1; if (at < 0) return;
   const n = solids.length * 1e4 + STORY.cover.length;
   if (n !== CUT.pn) {
     CUT.pn = n; CUT.pl = PLACES.map(() => []);
@@ -1340,7 +1420,7 @@ function cutPlaces(c) {
 }
 function cutHidden() {
   const c = camera.position; CUT.cut.length = 0; if (CUT.on && STORY.on) cutPlaces(c);
-  if (!CUT.on || !STORY.on || c.z < 48.5 || c.y > 14 || Math.abs(c.x) > 23) return;
+  if (!CUT.on || !STORY.on || STORY.level === 2 || c.z < 48.5 || c.y > 14 || Math.abs(c.x) > 23) return;
   const n = solids.length * 1e4 + STORY.cover.length;
   if (n !== CUT.n) {
     CUT.n = n; CUT.list = [];
@@ -1366,13 +1446,13 @@ function srtKey(o) {
 }
 renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || srtKey(a.object) - srtKey(b.object) || a.id - b.id);
 function renderFrame() {
-  outlineFrame(); srtN++;
+  outlineFrame(); srtN++; camera.updateMatrixWorld(); PAINT.uViewInv.value.copy(camera.matrixWorld);
   const pk = Math.round(T.paintPreset) * 10 + Math.round(T.palInt);
   if (pk !== paintPresetOn) { paintPresetOn = pk; applyPaintPreset(T.paintPreset); }
-  dirFrom(T.keyAz, T.keyEl, PAINT.uKeyDirV.value); dirFrom(T.rimAz, T.rimEl, PAINT.uRimDirA.value); dirFrom(T.rim2Az, T.rim2El, PAINT.uRimDirB.value);
+  dirFrom(T.keyAz, T.keyEl, PAINT.uKeyDirV.value);
   const I = sun.intensity / Math.PI * T.keyAmt;
   PAINT.uKeyCol.value.setRGB(I, I, I).lerp(_pc.copy(paintSunCol).multiplyScalar(T.keyAmt), T.keyWarm); // keyWarm: 0 neutral, 1 palette, >1 warmer
-  PAINT.uEdge.value = T.edgeAmt; PAINT.uRimCut.value = T.rimCut; PAINT.uRimAmt.value.set(T.rimAmt, T.rim2Amt); PAINT.uSoft.value = T.termSoft; PAINT.uShadowK.value = clamp(T.shadowK * palK, 0, 1);
+  PAINT.uEdge.value = T.edgeAmt; PAINT.uRimCut.value = T.rimCut; PAINT.uSoft.value = T.termSoft; PAINT.uShadowK.value = clamp(T.shadowK * palK, 0, 1);
   PAINT.uTime.value = performance.now() / 1000; PAINT.uFill.value = T.fillAmt; PAINT.uSpec.value = T.specAmt; PAINT.uRough.value = T.roughness; PAINT.uRoughMapAmt.value = T.texRough; concTick(); PAINT.uCharRig.value = T.charRig;
   if (STORY.on) nightFrame(); else if (mapOn === 'templo') lampFrame();
   atmoPass.enabled = STORY.on && !!GFX.haze;
@@ -1463,7 +1543,7 @@ const inBox = (p) => near(p.x, p.z).some((b) => p.x > b.min.x && p.x < b.max.x &
 function clearLine(a, b) { const n = Math.ceil(a.distanceTo(b) / 0.4), p = V(); for (let i = 1; i < n; i++) { p.lerpVectors(a, b, i / n); if (inBox(p)) return false; } return true; }
 
 function collide(ent) {
-  const p = ent.pos, r = ent.r, H = ent.h ?? 1.8; let ground = 0; ent.wallHit = null; ent.slope = null;
+  const p = ent.pos, r = ent.r, H = STORY.on && ent.h?.id ? 1.8 : ent.h ?? 1.8; /* a teammate's h is its hero, not a height. shortcut: fixed in the story levels only, drop STORY.on to fix El Templo too */ let ground = 0; ent.wallHit = null; ent.slope = null;
   for (const b of near(p.x, p.z)) {
     if (p.x < b.min.x - r || p.x > b.max.x + r || p.z < b.min.z - r || p.z > b.max.z + r) continue;
     if (p.y + H <= b.min.y) continue; // under a floating ledge
@@ -3530,7 +3610,7 @@ const canStand = () => { const p = P.pos; return !near(p.x, p.z).some((b) => p.x
 // story and hall: above door height you stay in the room you are in, so no jump or hook skips a fight or leaves the level
 const ROOMS = [[-43, 59.8, 36, 106], [-17, 47.6, 16, 59.8], [-25, -22.1, 25, 47.6], [-46, -2, -25, 14], [-27, -55.4, 10, -22.1], [10, -63, 47.5, -21.4], [-33, -102.2, 37, -55.4], [-13, -122.6, 12.9, -102.2], [12.9, -127.8, 60, -104]], HALL = [-20, -32, 20, 42, 12];
 function contain() {
-  const L = STORY.on ? ROOMS : mapOn === 'templo' ? [HALL] : null; if (!L || CINE.on) return;
+  if (STORY.level === 2) return; const L = STORY.on ? ROOMS : mapOn === 'templo' ? [HALL] : null; if (!L || CINE.on) return;
   const p = P.pos, q = P.r, has = (r, m) => p.x > r[0] - m && p.z > r[1] - m && p.x < r[2] + m && p.z < r[3] + m;
   if (STORY.on && p.x > PARK.x0 && p.x < PARK.x1 && p.z < PARK.zS - 0.5) P.room = [PARK.x0, PARK.zN, PARK.x1, PARK.zS]; // the last stand: nobody leaves
   else if (p.y <= 3.6 || !P.room || !has(P.room, 2)) P.room = L.find((r) => has(r, 0)) || null;
@@ -3959,11 +4039,32 @@ function gunnerCover(e, tp) {
 }
 // walk round what is in the way: feel ahead at chest height, and if it is blocked lean to the side that opens first (the same side until it is past)
 const _so = V(), _sd2 = V();
+// the wall felt 1.35 m up is often just the next steps of a flight: walk it in thought, a third of a metre at a time. shortcut: the sewer only, the market was to stay as it is
+function stairAhead(e, a, L) {
+  const dx = Math.cos(a), dz = Math.sin(a); let y = e.pos.y, up = 0;
+  for (let d = 0.3; d <= L; d += 0.3) {
+    const x = e.pos.x + dx * d, z = e.pos.z + dz * d; let top = 0, blocked = false;
+    for (const b of near(x, z)) { if (x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z || b.min.y > y + 1.7) continue; const t = b.ramp ? rampY(b, { x, z }) : b.max.y; if (t > y + 0.62) blocked = true; else if (t > top) top = t; } // two steps can fall inside one stride
+    if (blocked) return false; if (top > y + 0.05) up++; else if (top < y - 1) return false; y = top;
+  }
+  return up > 1;
+}
+// you are above it and an edge is in the way (the bank of a channel, with or without its rail): spring onto it. shortcut: the sewer only
+function hopUp(e, a) {
+  if ((e.tgt ? e.tgt.pos : P.pos).y - e.pos.y < 1 || !e.onGround) return false; const dx = Math.cos(a), dz = Math.sin(a), y = e.pos.y; let top = 0, land = 0;
+  for (let d = 0.3; d <= 2.1; d += 0.3) { const x = e.pos.x + dx * d, z = e.pos.z + dz * d; land = 0;
+    for (const b of near(x, z)) { if (x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z || b.min.y > y + 4.4) continue; land = Math.max(land, (b.ramp ? rampY(b, { x, z }) : b.max.y) - y); }
+    top = Math.max(top, land); if (top > 2.7) return false; }
+  if (land < 0.7) return false;
+  e.vel.y = Math.sqrt(2 * T.gravity * (top + 0.3)); e.onGround = false; e.leapT = pt + 1.2; e.hopA = a; return true;
+}
 function steer(e, wx, wz) {
+  if (e.leapT > pt) { if (e.onGround) e.leapT = 0; else { e.vel.x = Math.cos(e.hopA) * 4; e.vel.z = Math.sin(e.hopA) * 4; return [e.vel.x, e.vel.z]; } }
   const sp = Math.hypot(wx, wz); if (sp < 0.5) return [wx, wz];
   if ((e.stk = (e.stk || 0) + 1) % 4 === 0 || e.stA == null) {
     const a0 = Math.atan2(wz, wx), L = 1.1 + sp * 0.22, s = e.stS || (Math.random() < 0.5 ? 1 : -1); e.stA = 0; _so.set(e.pos.x, e.pos.y + 1.35, e.pos.z);
-    for (const q of [0, 0.55 * s, -0.55 * s, 1.1 * s, -1.1 * s, 1.7 * s, -1.7 * s]) { const h = traceWorld(_so, _sd2.set(Math.cos(a0 + q), 0, Math.sin(a0 + q)), L); if (!h) { e.stA = q; if (q) e.stS = Math.sign(q); break; } }
+    for (const q of [0, 0.55 * s, -0.55 * s, 1.1 * s, -1.1 * s, 1.7 * s, -1.7 * s]) { const h = traceWorld(_so, _sd2.set(Math.cos(a0 + q), 0, Math.sin(a0 + q)), L); if (!h || (STORY.level === 2 && stairAhead(e, a0 + q, L))) { e.stA = q; if (q) e.stS = Math.sign(q); break; } }
+    if (STORY.level === 2 && !stairAhead(e, a0, L) && traceWorld(_so, _sd2.set(Math.cos(a0), 0, Math.sin(a0)), L)) for (const q of [0, 0.5, -0.5, 1, -1]) if (hopUp(e, a0 + q)) { e.stA = 0; break; }
     if (!e.stA && e.stS && Math.random() < 0.05) e.stS = 0;
   }
   if (!e.stA) return [wx, wz]; const c = Math.cos(e.stA), s = Math.sin(e.stA); return [wx * c - wz * s, wx * s + wz * c];
@@ -5271,7 +5372,7 @@ function buildSkin(root, height, A = P.actor) { // a Tripo model (Mixamo rig) pr
   const foot = bn('LeftFoot').getWorldPosition(V()), toe = bn('LeftToeBase').getWorldPosition(V()), face = toe.z - foot.z > 0 ? Math.PI : 0;
   const wrap = new THREE.Group(); wrap.add(root); wrap.rotation.y = face; wrap.updateMatrixWorld(true);
   let mat = null;
-  root.traverse((o) => { if (!o.isSkinnedMesh) return; mat = mat || paintMat({ map: paintTex(o.material.map), transparent: true, delight: T.delight, char: 1, masks: 1, gou: true }); o.material = mat; fitPaint(o, FACE_AT[o.name]); o.castShadow = true; o.frustumCulled = false; });
+  root.traverse((o) => { if (!o.isSkinnedMesh) return; mat = mat || paintMat({ map: paintTex(o.material.map), transparent: true, delight: T.delight, char: 1, masks: 1, gou: true }); o.material = mat; fitPaint(o, height, FACE_AT[o.name]); o.castShadow = true; o.frustumCulled = false; });
   const winv = wrap.getWorldQuaternion(new THREE.Quaternion()).invert(), tref = new Map();
   root.traverse((o) => tref.set(o, winv.clone().multiply(o.getWorldQuaternion(new THREE.Quaternion()))));
   const ualRef = new Map(RT.bones.map((b) => [b.name, RT.restW.get(b)]));
@@ -5386,7 +5487,7 @@ function fitWeapon(scene, role, len, flip = false, gripF, upside = false) { /* u
   const pts = [], own = [];
   scene.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = paintMat({ map: paintTex(o.material.map), normalMap: o.material.normalMap, mrMap: role === 'orb' ? null : o.material.metalnessMap, char: 1, metal: role === 'orb' ? 0 : 0.6, gou: role !== 'orb' }); o.castShadow = true; fitPaint(o); own.push(o);
+    o.material = paintMat({ map: paintTex(o.material.map), normalMap: o.material.normalMap, mrMap: role === 'orb' ? null : o.material.metalnessMap, char: 1, metal: role === 'orb' ? 0 : 0.6, gou: role !== 'orb' }); o.castShadow = true; fitPaint(o, len * 0.8); own.push(o);
     if (role === 'gauntlet') o.material.side = THREE.DoubleSide;
     const p = o.geometry.attributes.position, st = Math.max(1, Math.floor(p.count / 4000));
     for (let i = 0; i < p.count; i += st) pts.push(V().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
@@ -5643,7 +5744,7 @@ function driveSkin(ent, dt = 0) {
 // sci-fi sword: the GLB is diagonal in its box; measured axis (grip → tip) and grip point put the grip at the hand, blade along -Z
 function prepSword(g) {
   let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-  mesh.material = paintMat({ map: paintTex(mesh.material.map), normalMap: mesh.material.normalMap, mrMap: mesh.material.metalnessMap, char: 1, metal: 0.7, gou: true }); fitPaint(mesh);
+  mesh.material = paintMat({ map: paintTex(mesh.material.map), normalMap: mesh.material.normalMap, mrMap: mesh.material.metalnessMap, char: 1, metal: 0.7, gou: true }); fitPaint(mesh, 1);
   mesh.castShadow = true; mesh.position.set(0.316, -0.845, 0.253);
   const inner = new THREE.Group(), outer = new THREE.Group(); inner.add(mesh); outer.add(inner);
   inner.quaternion.setFromUnitVectors(V(0.579, -0.666, 0.471).normalize(), V(0, 0, -1)); outer.scale.setScalar(0.8);
@@ -6258,7 +6359,7 @@ function openShutter(m) {
   const y0 = m.position.y; let t = 0;
   tasks.push((dt) => { t = Math.min(1.6, t + dt); m.position.y = y0 + 4.9 * (1 - (1 - t / 1.6) ** 2); return t < 1.6; });
 }
-function setCheckpoint(x, z) { SPAWN.set(x, 0, z); }
+function setCheckpoint(x, z, y = 0) { SPAWN.set(x, y, z); }
 function storyFail() {
   if (STORY.phase === 'fail') return; STORY.phase = 'fail'; noxVoice(P, 'Sigh|Breath_Shocked', { force: true });
   story.objective('MISIÓN 1', 'Misión fallida'); story.toast('Misión fallida', 'Murieron 5 civiles', 4);
@@ -6387,7 +6488,7 @@ function kitMat(n) {
   const set = { plaster: 'Plaster_Paint', conc: 'Concrete_Stained', sheet: 'Sheet_Box', shut: 'Shutter', block: 'Block_Wall', rust: 'Metal_Rust', ktile: 'Kitchen_Tile' }[n], full = { tile: 'Roof_Clay_Tiles', wood: 'Wood_HoneyOak', pave: 'Plaza_Paving', walk: 'Sidewalk_Tile', road: 'Road_Asphalt', terr: 'Floor_Terrazzo', brick: 'Brick_Terracotta' }[n];
   let m;
   if (set || full) { const s = set || full; m = paintMat({ map: astraMap(s, set ? '_g' : '_a', true), normalMap: astraMap(s, '_n', false), world: 1, nr: s in MERC, rough: ASTRA_ROUGH(s) }); if (set) m.color.setScalar(1.75); concMats.push(m); } // the grey copies sit near mid grey: lift them so the vertex colour is the paint colour
-  else if (n === 'glow') m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  else if (n === 'glow') m = paintBulb(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
   else if (n === 'cloth') { m = paintMat({ map: astraMap('Canvas_Folds_Neutral', '_g', true), normalMap: astraMap('Canvas_Folds_Neutral', '_n', false), world: 1, rough: 0.7 }); m.color.setScalar(1.6); m.side = THREE.DoubleSide; }
   else m = paintMat({ color: 0xffffff, metal: n === 'metal' ? 0.35 : 0, world: 1, rough: n === 'glass' ? 0.07 : 0.38 }); // metal: enamelled steel; glass: dark and glossy
   if (n === 'metal') m.side = THREE.DoubleSide; // lampshades are open cones
@@ -6395,7 +6496,7 @@ function kitMat(n) {
 }
 const KIT_TILE = { plaster: 4, conc: 2.7, sheet: 2, shut: 2, block: 1.8, rust: 2, ktile: 1.3, walk: 2, wood: 1.5, brick: 1.5 };
 function archKit() {
-  const bins = new Map(), col = new THREE.Color(), M = new THREE.Matrix4(), v = V(), a3 = V(), b3 = V(), nn = V(); let ry0 = 0;
+  const bins = new Map(), col = new THREE.Color(), M = new THREE.Matrix4(), v = V(), a3 = V(), b3 = V(), nn = V(), segs = []; let ry0 = 0;
   const G = {
     at(x, y, z, ry = 0) { M.makeRotationY(ry).setPosition(x, y, z); ry0 = ry; return G; },
     wp: (x, y, z) => V(x, y, z).applyMatrix4(M), get ry() { return ry0; },
@@ -6415,6 +6516,10 @@ function archKit() {
     },
     box(mat, x0, y0, z0, x1, y1, z1, c, bev = 0) {
       const lo = [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], hi = [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)], mid = lo.map((k, i) => (k + hi[i]) / 2), b = Math.min(bev, (hi[0] - lo[0]) / 3, (hi[1] - lo[1]) / 3, (hi[2] - lo[2]) / 3);
+      if (!Q.low && mat !== 'glow' && mat !== 'cloth' && mat !== 'glass') for (let k = 0; k < 3; k++) { // its long outer edges take corner strokes (not the ones underneath)
+        const i = (k + 1) % 3, j = (k + 2) % 3; if (hi[k] - lo[k] < 0.7 || hi[i] - lo[i] < 0.18 || hi[j] - lo[j] < 0.18) continue;
+        for (const s of [-1, 1]) for (const r of [-1, 1]) { if (i === 1 && s < 0 || j === 1 && r < 0) continue; const e = [0, 0, 0], n1 = [0, 0, 0], n2 = [0, 0, 0]; e[i] = s < 0 ? lo[i] : hi[i]; e[j] = r < 0 ? lo[j] : hi[j]; n1[i] = s; n2[j] = r; const q = (t) => { const w = [...e]; w[k] = t; return V(...w).addScaledVector(V(...n1).add(V(...n2)), -b / 2).applyMatrix4(M); }; segs.push([q(lo[k] + b), q(hi[k] - b), V(...n1).transformDirection(M), V(...n2).transformDirection(M), Array.isArray(c) ? c[0] : c]); }
+      }
       const P = (s, ax) => s.map((k, i) => (k < 0 ? lo[i] + (i === ax ? 0 : b) : hi[i] - (i === ax ? 0 : b))), S = [-1, 1];
       for (let ax = 0; ax < 3; ax++) for (const s of S) {
         if (ax === 1 && s < 0 && lo[1] + M.elements[13] < 0.03) continue; // nobody sees the underside of what stands on the ground
@@ -6464,6 +6569,10 @@ function archKit() {
         const m = new THREE.Mesh(g, kitMat(mat)); m.castShadow = mat !== 'glow'; m.receiveShadow = true; m.userData.kit = mat; scene.add(m); if (mat !== 'glow') STORY.cover.push(m);
       }
       bins.clear();
+      if (segs.length) { // one draw per place
+        if (!KIT_MATS.stroke) { const k = paintMat({ color: 0xffffff, transparent: true, world: 1, rough: 0.9 }); k.vertexColors = true; k.opacity = 0.8; k.depthWrite = false; KIT_MATS.stroke = k; }
+        const m = new THREE.Mesh(cornerStrokes(segs, Math.min(2400, Math.round(segs.reduce((s, e) => s + e[0].distanceTo(e[1]), 0) * 0.7))), KIT_MATS.stroke); m.receiveShadow = true; m.raycast = () => {}; m.userData.kit = 'stroke'; scene.add(m); STORY.cover.push(m); segs.length = 0;
+      }
     },
   };
   return G;
@@ -7109,8 +7218,8 @@ function buildNave() {
   for (const [a, b] of [[[4.2, 16.6, 2], [5, 6.4, 1.2]], [[16.8, 13.8, 6], [15.7, 8.2, 5.2]], [[8, 15.8, 9.6], [8.3, 9.2, 8.4]], [[12, 14.8, -4.6], [11.4, 9.8, -3.9]]]) G.tube('metal', [a, [(a[0] + b[0]) / 2 + 0.3, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b], 0.016, 0x0d1013, 4);
   light(10.4, 13.6, 2.4, 23, 0x9cc4ff, 2.3, { down: 1, vol: 0 });
   { // the moon's shaft: a soft sheet that turns to the camera, fading at its edges, at the floor and up close. shortcut: not a real volume
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: PAINT.uTime }, vertexShader: `varying vec2 vU; varying float vD; void main() { vU = uv; vec3 c = vec3(modelMatrix[3]); vec2 d = normalize(cameraPosition.xz - c.xz); vec3 w = c + vec3(d.y, 0.0, -d.x) * position.x * mix(12.5, 10.0, uv.y) + vec3(0.16 * uv.y, uv.y, 0.09 * uv.y) * 15.0; vD = distance(w, cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-      fragmentShader: `uniform float uTime; varying vec2 vU; varying float vD; void main() { float x = abs(vU.x - 0.5) * 2.0, s = 0.72 + 0.16 * sin(vU.x * 23.0 + uTime * 0.13) + 0.12 * sin(vU.x * 57.0 - uTime * 0.09); float a = (1.0 - smoothstep(0.25, 1.0, x)) * s * smoothstep(0.0, 0.3, vU.y) * (1.0 - smoothstep(0.8, 1.0, vU.y)) * smoothstep(3.0, 11.0, vD) * 0.17; gl_FragColor = vec4(vec3(0.42, 0.62, 0.95) * a, 1.0); }` })); m.position.set(10.2, 0, 2.2); m.frustumCulled = false; m.renderOrder = 4; scene.add(m); } SPOTS.push([10.4, 2, 5, 'water']); decal('Spiderweb_Plaster_Crack', 9.6, 0.035, 2.2, 7, 7, 0.6, true);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: PAINT.uTime, ...rayUniforms() }, vertexShader: `varying vec2 vU; varying float vD; void main() { vU = uv; vec3 c = vec3(modelMatrix[3]); vec2 d = normalize(cameraPosition.xz - c.xz); vec3 w = c + vec3(d.y, 0.0, -d.x) * position.x * mix(12.5, 10.0, uv.y) + vec3(0.16 * uv.y, uv.y, 0.09 * uv.y) * 15.0; vD = distance(w, cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+      fragmentShader: `uniform float uTime; varying vec2 vU; varying float vD; ${RAYS} void main() { vec2 pl = vec2((vU.x - 0.5) * 11.0, (1.0 - vU.y) * 15.0) / 1.8; float px = length(fwidth(pl)) * 0.6; float x = abs(vU.x - 0.5) * 2.0, s = 0.72 + 0.16 * sin(vU.x * 23.0 + uTime * 0.13) + 0.12 * sin(vU.x * 57.0 - uTime * 0.09); float a = (1.0 - smoothstep(0.25, 1.0, x)) * s * smoothstep(0.0, 0.3, vU.y) * (1.0 - smoothstep(0.8, 1.0, vU.y)) * smoothstep(3.0, 11.0, vD) * 0.17; gl_FragColor = vec4(mix(vec3(0.42, 0.62, 0.95) * a, beamPatch(pl, px, a, vec3(0.42, 0.62, 0.95), 3.0, 0.4, 0.85 * vU.y), min(k_rays, 1.0) * 0.8), 1.0); }` })); m.position.set(10.2, 0, 2.2); m.frustumCulled = false; m.renderOrder = 4; scene.add(m); } SPOTS.push([10.4, 2, 5, 'water']); decal('Spiderweb_Plaster_Crack', 9.6, 0.035, 2.2, 7, 7, 0.6, true);
   { const tip = V(5, 6.35, 1.2), l = light(5, 6.2, 1.2, 8, 0xa8d4ff, 2.6, { vol: 0 }); let next = 2, on = 0; l.flick = () => (on > 0 ? 0.4 + Math.random() : 0); tasks.push((dt) => { on -= dt; next -= dt; if (next < 0) { next = 2.5 + Math.random() * 5; if (P.pos.distanceTo(tip) < 40) { on = 0.22; sparks(tip.clone(), 10, 0xffd9a0, 5); } } return STORY.on; }); } // a cut cable
 
   // ===== the hall's floor: stalls, each one different =====
@@ -7390,7 +7499,7 @@ function inst(geo, mat, list, o = {}) {
   });
   m.frustumCulled = false; m.castShadow = !!o.shadow; m.receiveShadow = false; scene.add(m); return m;
 }
-const bulbMat = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+const bulbMat = (c) => paintBulb(new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
 // soft additive halos for bulbs and lanterns (one Points draw per list): the light reads as a glow, not as a flat painted disc
 function glows(list, size) {
   const g = new THREE.BufferGeometry(), p = new Float32Array(list.length * 3), c = new Float32Array(list.length * 3), col = new THREE.Color();
@@ -7819,24 +7928,14 @@ function bakeCover() {
   PAINT.uCover.value = C.rt.texture; PAINT.uCoverBox.value.set(C.x0, C.z1, 1 / C.sx, -1 / C.sz); PAINT.uCoverOn.value = 1;
 }
 const MOON = V(0.22, 1, 0.12).normalize();
-// the orange rim comes from the warm lamps around the hero and the teal rim from the cold ones: side and strength follow them. With none near, the fixed rims stay
-const RIM = { t: 0, a: V(), b: V(), v: V(), d: V() };
-function rimLights() {
-  const e = 1 - Math.exp(-5 * clamp(pt - RIM.t, 0, 0.2)); RIM.t = pt;
-  for (const [acc, warm, dir, col] of [[RIM.a, true, PAINT.uRimDirA.value, PAINT.uRimA.value], [RIM.b, false, PAINT.uRimDirB.value, PAINT.uRimB.value]]) {
-    RIM.v.set(0, 0, 0);
-    for (const l of STORY.lamps) { if (l.c.r > l.c.b !== warm) continue; RIM.d.copy(l.p).sub(P.pos); RIM.d.y = (RIM.d.y - 1.2) * 0.3; const n = RIM.d.length(), k = 1 - n / (l.r * 1.7); if (k > 0) RIM.v.addScaledVector(RIM.d, k * Math.max(l.c.r, l.c.g, l.c.b) / Math.max(n, 0.1)); }
-    acc.lerp(RIM.v, e); const s = Math.min(1, acc.length() * 1.5); RIM.v.copy(acc).transformDirection(camera.matrixWorldInverse).multiplyScalar(s);
-    RIM.v.z = Math.min(RIM.v.z, -0.2 * s); dir.multiplyScalar(0.05 + 0.95 * (1 - s)).add(RIM.v).normalize(); col.multiplyScalar((warm ? 0.7 : 1) + s); // never from the camera's side, or it would not be a rim
-  }
-}
 function nightFrame() {
   // moonlight: cold, low; shadows tinted deep teal; the lamps do the warm work
   // moon (user, 30 Nov): strong and almost overhead, fixed in the world; the shadow map follows the same direction
   PAINT.uKeyCol.value.setRGB(0.26, 0.34, 0.5); sunOff = [MOON.x * 60, MOON.y * 60, MOON.z * 60];
   PAINT.uShadowTint.value.setRGB(0.06, 0.13, 0.14).multiplyScalar(1.05); PAINT.uBounceCol.value.setRGB(0.12, 0.17, 0.13).multiplyScalar(1.05);
-  PAINT.uRimA.value.setRGB(0.75, 0.42, 0.18); PAINT.uRimB.value.setRGB(0.12, 0.5, 0.48); PAINT.uFill.value = 0.95 * 1.05;
-  camera.updateMatrixWorld(); PAINT.uRimCut.value *= 0.7; rimLights(); PAINT.uViewInv.value.copy(camera.matrixWorld); PAINT.uWet.value = 0.4 + 0.6 * clamp(T.rain * 2, 0, 1);
+  PAINT.uFill.value = 0.95 * 1.05;
+  camera.updateMatrixWorld(); PAINT.uRimCut.value *= 0.7; PAINT.uViewInv.value.copy(camera.matrixWorld); PAINT.uWet.value = 0.4 + 0.6 * clamp(T.rain * 2, 0, 1);
+  if (STORY.level === 2) SEWER.light(PAINT);
   burnGrade();
   if (STORY.rainU) { const u = STORY.rainU; u.uTime.value = pt; u.uCam.value.copy(camera.position); u.uFeet.value = camera.position.y - P.pos.y; u.uK.value = T.rain; }
   lampFrame();
@@ -8255,7 +8354,7 @@ function burnTick(dt) {
 }
 function burnGrade() { // called from nightFrame, after it set the night's base colours
   const k = BURN.k; if (!BURN.on || !k) return;
-  PAINT.uShadowTint.value.lerp(_bc.setRGB(0.17, 0.07, 0.05), k * 0.6); PAINT.uBounceCol.value.lerp(_bc.setRGB(0.34, 0.13, 0.05), k * 0.7); PAINT.uRimA.value.lerp(_bc.setRGB(1, 0.5, 0.2), k * 0.65);
+  PAINT.uShadowTint.value.lerp(_bc.setRGB(0.17, 0.07, 0.05), k * 0.6); PAINT.uBounceCol.value.lerp(_bc.setRGB(0.34, 0.13, 0.05), k * 0.7);
   hazeMat.uniforms.uHazeC.value.copy(BURN.haze0).lerp(_bc.set(0x6b2a14), k * 0.75); scene.fog.color.copy(BURN.fog0).lerp(_bc.set(0x4a1c12), k * 0.75);
   if (STORY.dome) STORY.dome.material.uniforms.uBurn.value = k;
   STORY.skyRings?.[0].material.color.setRGB(1 + k * 0.15, 1 - k * 0.2, 1 - k * 0.4);
@@ -8294,6 +8393,7 @@ function updateStory(dt) {
     else w.stab = Math.max(0, w.stab - dt);
     STORY.prompt = `Mantén T para estabilizar · ${Math.floor(w.stab / 3 * 100)}%`;
   }
+  STORY.tick?.(dt);
   allyReviveTick(dt);
   if (STORY.phase === 'defend') storyTickDefence(dt);
   streetFireTick(dt); if (BURN.on) burnTick(dt);
@@ -8311,6 +8411,22 @@ function updateStory(dt) {
       story.objective('MISIÓN 1 · COMPLETA', `Civiles a salvo: ${saved}/16`); cineShip();
     }
   }
+}
+// ---- LEVEL 2, the sewer: geometry, encounters and progression live in sewer/. The page is always fresh here, so the market's tables are refilled in place
+const sewerKit = () => ({
+  THREE, scene, V, clamp, lerp, P, T, Q, PAINT, STORY, LSH, NOX, SPAWN, keys, enemies, floor, solids, boxes, tasks, bx, hide, removeBox, archKit, marketParts, kitMat, paintMat, astraMat, inst, decal, drape, canvasTex, texLoader, glows, near, groundAt, inBox,
+  spawnFoe, encounter, zone, setCheckpoint, openShutter, pickup, pad, later, story, sfx, sw, noxAt, noxBed, noxEmit, noxPlay, hurtPlayer, blastFx, sheet, sparks, px, shake, hookOff, underRoof, cine, KELLY, line, CINE, hazeMat, RAYS, rayUniforms, ART, pt: () => pt,
+});
+async function startSewer() {
+  if (STORY.on) return; STORY.on = true; STORY.level = 2;
+  for (const m of solids.slice(1)) removeBox(m);
+  dropFoes(); storyBoxes = true; WORLD_R = 240;
+  for (const [a, b] of [[ROOFS, SEWER.roofs], [GROUND, SEWER.ground], [SPOTS, []], [PLACES, SEWER.places], [JOIN, SEWER.join]]) a.splice(0, a.length, ...b);
+  const env = texLoader.load('textures/mercado/Env_HDRI.jpg'); env.colorSpace = THREE.SRGBColorSpace; env.wrapS = THREE.RepeatWrapping; PAINT.uEnv.value = env;
+  const c = sewerKit(); await buildSewer(c); applyGfx(); LSH.dirty = true;
+  clearAllies(); const [x, z, y] = SEWER.spawn; setCheckpoint(x, z, y); P.pos.copy(SPAWN); P.vel.set(0, 0, 0); yaw = 0;
+  (STORY.squad.length === 2 ? STORY.squad : defaultSquad()).forEach((id, i) => { makeAlly(id, x + (i ? 2 : -2), z + 2.5, { slot: i }).pos.y = y; });
+  sewerFlow(c);
 }
 function startStory() {
   if (STORY.on) return; STORY.on = true;
@@ -9137,7 +9253,7 @@ function updateNox(dt) {
   if (noxIdleT > 8) { noxIdleT = 0; noxVoice(P, pick('Breath_Nose_Single', 'Breath_Nose_Sequence', 'Breath_Nose_Strong_Sequence', 'Breath_Single', 'Throat_Cleaning', 'Sigh'), { vol: 0.35 }); }
   if (STORY.on && !underRoof(c.x, c.z) && (noxRainT += dt) > 30) { noxRainT = 0; noxVoice(P, 'Breath_Frozen(_Sequence)?', { vol: 0.35 }); }
   if (STORY.smokeT > pt && Math.abs(P.pos.x) < 13 && P.pos.z < -102 && P.pos.z > -122.6 && Math.random() < dt / 4) noxVoice(P, 'Cough_Multiple(_Important)?', { gap: 3 });
-  if (STORY.on) {
+  if (STORY.on && STORY.level !== 2) {
     // the office's gadgets now and then, phone poles crackling, a car somewhere in the city
     if ((noxOneT -= dt) <= 0) { noxOneT = 10 + Math.random() * 14; if (P.pos.distanceTo(V(-7, 0, -32)) < 20) noxAt(pick('Keyboard_Charger_Sequence', 'Playstation_Kit', 'Car_Fan_Sequence'), V(-7, 1, -32), 0.35, 2); else noxAt('Phone_Pole_Sequence', V(19.4, 6, 88), 0.3, 4); }
     if ((noxCarT -= dt) <= 0) {
@@ -9147,6 +9263,7 @@ function updateNox(dt) {
     }
   }
 }
+if (location.hash === '#nivel2') ldGate('sewer', 'MISIÓN 2', 'ALCANTARILLAS', startSewer, { now: true });
 if (location.hash === '#story') ldGate('story', 'MISIÓN 1', 'MERCADO DE OLOCUILTA', startStory, { now: true }); // after the module has run (the dialogue needs FACE, defined below)
 
 // dev hook for look checks from the console: arenaDebug.view(yawRadians, 'melee' | 'gun')
@@ -9164,7 +9281,7 @@ function clipSpeeds(n, pos = false) { // pos: return limb positions (x, y, z fro
   }
   return out;
 }
-window.arenaDebug = { BURN, EFK, renderer, composer, sun, setQuality, Q, dynRes, mpConn, ldGate, LDN, camera, renderFrame, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useX, tryExecute, execTarget, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
+window.arenaDebug = { startSewer, boxes, solids, keys, CINE, cineSkip, traceWorld, groundAt, SEWER, get yaw() { return yaw; }, hookKey, tryJump, startSlide, wall, HOOK, MV, hSpeed, get MS() { return MS; }, BURN, EFK, renderer, composer, sun, setQuality, Q, dynRes, mpConn, ldGate, LDN, camera, renderFrame, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useX, tryExecute, execTarget, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
 // ---------- ASTRA menus: title / pause, hero select, controls ----------
 const ART = { ricardo: 'ricardo.webp', ismael: 'isma.webp', andres: 'andres.webp', jenny: 'jenny.webp', tefa: 'tefa.webp', fiorella: 'fiorella.png', sara: 'sara.webp', connie: 'connie.webp', milena: 'milena.webp', mauricio: 'mau.webp', rebe: 'rebecca.webp' };
 const FACE = { ricardo: 'ricardo-face.jpg', ismael: 'isma-face.jpg', andres: 'andres-face.jpg', jenny: 'jenny-face.jpg', tefa: 'tefa-face.jpg', fiorella: 'fiorella-face.png', sara: 'sara-face.jpg', connie: 'connie-face.jpg', milena: 'milena-face.jpg', mauricio: 'mau-face.jpg', rebe: 'rebecca-face.jpg' };
@@ -9203,19 +9320,21 @@ function drawMenu() {
 const MOVE_ROWS = [['run', 'Correr siempre', [[0, 'No'], [1, 'Sí']]], ['lurch', 'Giro en el aire con WASD', [[0, 'No'], [1, 'Sí']]], ['tilt', 'Inclinar la cámara', [[0, 'No'], [1, 'Poco'], [2, 'Normal']]], ['vfov', 'Visión según la velocidad', [[0, 'No'], [1, 'Sí']]], ['shk', 'Sacudida de cámara', [[0, 'No'], [1, 'Poca'], [2, 'Normal']]], ['bob', 'Balanceo al caminar', [[0, 'No'], [1, 'Sí']]]];
 const GFX_ROWS = [['res', 'Resolución', [[60, '60%'], [70, '70%'], [85, '85%'], [100, '100%']]], ['auto', 'Bajar resolución si va lento', [[0, 'No'], [1, 'Sí, un poco']]], ['sharp', 'Nitidez', [[0, 'No'], [1, 'Normal'], [2, 'Fuerte']]],
   ['shadow', 'Sombras', [[0, 'No'], [1, 'Media'], [2, 'Alta']]], ['aa', 'Bordes suaves', [[0, 'No'], [1, 'Sí']]], ['bloom', 'Brillo de luces', [[0, 'No'], [1, 'Sí']]], ['haze', 'Niebla y luz en el aire', [[0, 'No'], [1, 'Sí']]], ['fps', 'Mostrar FPS', [[0, 'No'], [1, 'Sí']]]];
-const PAINT_ROWS = [['lift', 'Relieve de los trazos', 0, 3], ['reach', 'Largo de los trazos', 0, 1.5], ['amount', 'Cantidad de trazos', 0, 1.2], ['scale', 'Tamaño del pincel', 0.6, 4], ['impasto', 'Textura del pincel', 0, 1], ['chroma', 'Variación de color', 0, 1], ['rimWidth', 'Grosor de la luz de borde', 0.05, 0.6]];
+const WATER_ROWS = [['tint', 'Color: alcantarilla a mar azul', 0, 1], ['bright', 'Claridad', 0.4, 2], ['foam', 'Blancura de la espuma', 0, 1.2], ['cell', 'Tamaño de las celdas', 0.5, 5], ['line', 'Grosor de las líneas', 0, 0.08, 0.002], ['bend', 'Curvatura de las líneas', 0, 2], ['shore', 'Espuma en las orillas', 0, 0.8], ['rings', 'Anillos alrededor de ti', 0, 5], ['speed', 'Velocidad', 0, 2.5], ['wave', 'Altura de las olas', 0, 0.12, 0.002], ['bands', 'Tonos de color', 0, 5, 1], ['mirror', 'Reflejos', 0, 1], ['spec', 'Destellos de las lámparas', 0, 1.5]];
+const PAINT_ROWS = [['lift', 'Relieve de los trazos', 0, 3], ['reach', 'Largo de los trazos', 0, 1.5], ['amount', 'Cantidad de trazos', 0, 1.2], ['scale', 'Tamaño del pincel', 0.6, 4], ['impasto', 'Textura del pincel', 0, 1], ['chroma', 'Variación de color', 0, 1], ['rimWidth', 'Grosor de la luz de borde', 0.05, 0.6], ['lampRim', 'Luz de borde de las lámparas', 0, 6], ['dots', 'Puntos impresos', 0, 1.5], ['cuts', 'Rayones y cortes', 0, 1.5], ['hue', 'Violeta en las sombras', 0, 1], ['wall', 'Pincel en la arquitectura', 0, 2], ['rays', 'Trazos en los rayos de luz', 0, 1.5]];
 const GFX_PC = new Set(['sharp', 'shadow', 'aa', 'bloom']); // phones always run these at the lowest
 function drawGfx() {
   const pre = (p) => Object.entries(GFX_PRE[p]).every(([k, v]) => GFX[k] === v), row = (lab, h) => `<div class="g-row"><span>${lab}</span>${h}</div>`, chip = (k, v, t, on) => `<button class="a-chip${on ? ' on' : ''}" data-gf="${k}:${v}" aria-pressed="${on}">${t}</button>`;
   const slide = (k, lab, a, b, st, f) => row(lab, `<div class="g-sl"><input type="range" data-gs="${k}" aria-label="${lab}" min="${a}" max="${b}" step="${st}" value="${f(T[k])}"><b>${Math.round(f(T[k]))}</b></div>`);
-  const paint = PAINT_ROWS.map(([k, lab, a, b]) => row(lab, `<div class="g-sl"><input type="range" data-gs="p_${k}" aria-label="${lab}" min="${a}" max="${b}" step="0.01" value="${GFX['p_' + k]}"><b>${GFX['p_' + k].toFixed(2)}</b></div>`)).join('');
-  $('#mGfx').innerHTML = (Q.low ? '' : `<h2>PINTURA</h2>${paint}${row('', '<div class="a-chips"><button class="a-chip" data-gf="paint:0">RESTAURAR PINTURA</button></div>')}`) + '<h2>CALIDAD</h2>' + (Q.low ? '' : row('Calidad', `<div class="a-chips">${Object.keys(GFX_PRE).map((p) => chip('pre', p, p, pre(p))).join('')}</div>`)) +
+  const sl = (p, rows) => rows.map(([k, lab, a, b, st = 0.01]) => row(lab, `<div class="g-sl"><input type="range" data-gs="${p + k}" aria-label="${lab}" min="${a}" max="${b}" step="${st}" value="${GFX[p + k]}"><b>${GFX[p + k].toFixed(st < 0.01 ? 3 : 2)}</b></div>`)).join(''), paint = sl('p_', PAINT_ROWS);
+  const water = '<h2>AGUA</h2>' + row('Estilo', `<div class="a-chips">${chip('w_on', 1, 'TOON', GFX.w_on === 1)}${chip('w_on', 0, 'REALISTA', !GFX.w_on)}</div>`) + (GFX.w_on ? sl('w_', WATER_ROWS) + row('', '<div class="a-chips"><button class="a-chip" data-gf="agua:0">RESTAURAR AGUA</button></div>') : '');
+  $('#mGfx').innerHTML = '<h2>IMAGEN</h2>' + sl('', [['contrast', 'Contraste', 0.7, 1.8]]) + (Q.low ? '' : `<h2>PINTURA</h2>${paint}${row('', '<div class="a-chips"><button class="a-chip" data-gf="paint:0">RESTAURAR PINTURA</button></div>')}`) + water + '<h2>CALIDAD</h2>' + (Q.low ? '' : row('Calidad', `<div class="a-chips">${Object.keys(GFX_PRE).map((p) => chip('pre', p, p, pre(p))).join('')}</div>`)) +
     GFX_ROWS.filter(([k]) => !Q.low || !GFX_PC.has(k)).map(([k, lab, o]) => row(lab, `<div class="a-chips">${o.map(([v, t]) => chip(k, v, t, GFX[k] === v)).join('')}</div>`)).join('') +
     '<h2>CÁMARA Y MOVIMIENTO</h2>' + MOVE_ROWS.map(([k, lab, o]) => row(lab, `<div class="a-chips">${o.map(([v, t]) => chip(k, v, t, GFX[k] === v)).join('')}</div>`)).join('') +
     slide('fov', 'Campo de visión', 60, 100, 1, (v) => v) + slide('sens', 'Velocidad al mirar', 5, 60, 1, (v) => v * 1e4);
 }
-function setGfx(k, v) { if (k === 'pre') Object.assign(GFX, GFX_PRE[v]); else if (k === 'paint') for (const p in PAINT_DEF) GFX['p_' + p] = PAINT_DEF[p]; else GFX[k] = +v; Q.dyn = 1; applyGfx(); save(); drawGfx(); }
-menu.addEventListener('input', (e) => { const k = e.target.dataset?.gs; if (!k) return; if (k.startsWith('p_')) { GFX[k] = +e.target.value; setPaint(k.slice(2), GFX[k]); e.target.nextElementSibling.textContent = GFX[k].toFixed(2); save(); return; } T[k] = k === 'sens' ? e.target.value / 1e4 : +e.target.value; e.target.nextElementSibling.textContent = e.target.value; save(); });
+function setGfx(k, v) { if (k === 'pre') Object.assign(GFX, GFX_PRE[v]); else if (k === 'paint') for (const p in PAINT_DEF) GFX['p_' + p] = PAINT_DEF[p]; else if (k === 'agua') for (const p in WATER_DEF) GFX['w_' + p] = WATER_DEF[p]; else GFX[k] = +v; Q.dyn = 1; applyGfx(); save(); drawGfx(); }
+menu.addEventListener('input', (e) => { const k = e.target.dataset?.gs; if (!k) return; if (/^[pw]_/.test(k)) { GFX[k] = +e.target.value; (k[0] === 'p' ? setPaint : setWater)(k.slice(2), GFX[k]); e.target.nextElementSibling.textContent = GFX[k].toFixed(+e.target.step < 0.01 ? 3 : 2); save(); return; } if (k === 'contrast') { gradePass.uniforms.uCon.value = GFX.contrast = +e.target.value; e.target.nextElementSibling.textContent = GFX.contrast.toFixed(2); save(); return; } T[k] = k === 'sens' ? e.target.value / 1e4 : +e.target.value; e.target.nextElementSibling.textContent = e.target.value; save(); });
 function drawPicks() { // map and mode chips on the ARENA and MULTIJUGADOR screens
   for (const el of menu.querySelectorAll('.a-chips[data-pick]')) {
     const k = el.dataset.pick, L = k === 'map' ? MAPS : MODES;
@@ -9282,7 +9401,7 @@ function showMenu(s) {
   if (s === 'squad') drawSquad();
   if (s === 'device') drawDevice();
   if (s === 'gfx') drawGfx();
-  $('#mTag').textContent = STORY.on ? 'MISIÓN 1 // MERCADO DE OLOCUILTA' : MP.on ? `MULTIJUGADOR // SALA ${MP.code}` : started ? 'PAUSA' : '';
+  $('#mTag').textContent = STORY.on ? (STORY.level === 2 ? 'MISIÓN 2 // ALCANTARILLAS' : 'MISIÓN 1 // MERCADO DE OLOCUILTA') : MP.on ? `MULTIJUGADOR // SALA ${MP.code}` : started ? 'PAUSA' : '';
   const live = inPlay(); menu.classList.toggle('live', live); if (live) sbEl.classList.remove('cover'); sbEl.querySelectorAll('[data-turn]').forEach((b) => { b.hidden = live; }); // paused: resume, heroes, controls and leave; nothing that starts another game
   $('#mPlay').textContent = live ? 'REANUDAR' : 'ARENA'; $('#mStory').style.display = $('#mMp').style.display = live ? 'none' : ''; $('#mQuit').style.display = live ? '' : 'none';
   for (const w of menu.querySelectorAll('.a-who')) w.innerHTML = `<span>Héroe: <b>${H.name}</b></span><button class="a-btn ink a-mini" data-go="heroes">CAMBIAR</button><span>Armas: <b>${ARMS[LO.gun].name} + ${ARMS[LO.sec].name}</b></span><button class="a-btn ink a-mini" data-go="arms">CAMBIAR</button>`;
@@ -9290,7 +9409,7 @@ function showMenu(s) {
   drawMenu(); if (s === 'title') sbShow();
 }
 // teammates: anyone but you and General Isma (he waits in the car park)
-let squadPick = [];
+let squadPick = [], mission = 1;
 const defaultSquad = () => ['jenny', 'andres', 'ricardo'].filter((id) => id !== H.id).slice(0, 2);
 function drawSquad() {
   $('#mSqGrid').innerHTML = HEROES.map((h, i) => (h === H || h.id === 'ismael' ? '' : faceHtml(h, i, squadPick.includes(h.id)).replace('data-i=', 'data-a='))).join('');
@@ -9307,7 +9426,7 @@ function menuAct(go) {
   if (menu.dataset.s === 'title' && !inPlay() && go !== 'heroes' && HEROES[pickI] !== H) setHero(pickI); // the one chosen on the title comes along
   audio().resume(); sfx.ui(go === 'play' || go === 'pick' || go === 'armsOk' ? 'start' : go === 'title' ? 'back' : 'next');
   if (go === 'story') { squadPick = defaultSquad(); showMenu('squad'); }
-  else if (go === 'begin') { if (squadPick.length < 2) { sfx.ui('deny'); return; } STORY.squad = squadPick; ldGate('story', 'MISIÓN 1', 'MERCADO DE OLOCUILTA', startStory, { art: ART[H.id], now: true }); canvas.requestPointerLock(); }
+  else if (go === 'begin') { if (squadPick.length < 2) { sfx.ui('deny'); return; } STORY.squad = squadPick; ldGate(...(mission === 2 ? ['sewer', 'MISIÓN 2', 'ALCANTARILLAS', startSewer] : ['story', 'MISIÓN 1', 'MERCADO DE OLOCUILTA', startStory]), { art: ART[H.id], now: true }); canvas.requestPointerLock(); }
   else if (go === 'play') { if (started || MP.on || STORY.on) canvas.requestPointerLock(); else showMenu('arena'); }
   else if (go === 'arenaGo') { ldGate('map_' + PICK.map, 'ARENA', MAPS[PICK.map].name.toUpperCase(), startArena, { art: ART[H.id], now: PICK.map !== mapOn && !!MAPS[PICK.map].build }); canvas.requestPointerLock(); }
   else if (go === 'quit') location.reload();
@@ -9323,6 +9442,7 @@ let hoverB = null; // hover sound once per button
 menu.addEventListener('pointerover', (e) => { const b = e.target.closest('[data-go],[data-i]'); if (b && b !== hoverB) { hoverB = b; if (ac) sfx.ui('hover'); } else if (!b) hoverB = null; });
 menu.addEventListener('click', (e) => {
   const sq = e.target.closest('[data-a]');
+  const mis = e.target.closest('[data-mis]'); if (mis) { mission = +mis.dataset.mis; for (const b of menu.querySelectorAll('[data-mis]')) { const on = b === mis; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } sfx.ui('blip'); return; }
   if (sq) { const id = HEROES[+sq.dataset.a].id; squadPick = squadPick.includes(id) ? squadPick.filter((x) => x !== id) : squadPick.concat(id).slice(-2); sfx.ui('blip'); drawSquad(); return; }
   const ar = e.target.closest('[data-arm]');
   if (ar) { armSee = ar.dataset.arm; audio().resume(); setArm(armSee); sfx.ui('blip'); drawArms(); menu.querySelector(`[data-arm=${armSee}]`).focus(); return; }
