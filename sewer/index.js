@@ -25,7 +25,7 @@ export async function buildSewer(c) {
   floor.material = c.astraMat('Concrete_Slate_A'); floor.scale.multiplyScalar(3.2); { const uv = floor.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3.2, uv.getY(i) * 3.2); uv.needsUpdate = true; } floor.material.color.set(0x59635f);
   S.open = (id) => { // the gates of a doorway rise into the wall
     if (S.flags['gate' + id]) return; S.flags['gate' + id] = true;
-    for (const g of S.gates[id] || []) { c.removeBox(g.col); LSH.dirty = true; c.noxAt('Truck_Back_Door_Opening', g.p, 0.9, 30); c.sw('slam', { p: g.p.clone(), v: 0.8 }); let t = 0; tasks.push((dt) => { const k = Math.min(1, (t += dt) / 2.4), e = k * k * (3 - 2 * k); for (const m of g.parts) m.position.y = g.h * 0.97 * e; return k < 1; }); }
+    for (const g of S.gates[id] || []) { c.removeBox(g.col); LSH.dirty = true; c.noxAt('Truck_Back_Door_Opening', g.p, 0.9, 30); c.sw('slam', { p: g.p.clone(), v: 0.8 }); let t = 0; tasks.push(c.onBeat((dt) => { const k = Math.min(1, (t += dt) / 2.4), e = k * k * (3 - 2 * k); for (const m of g.parts) m.position.y = g.h * 0.97 * e; return k < 1; })); }
   };
   // the shell: each wall is split where it leaves one zone and enters the next, so a zone out of sight is not drawn
   const shell = makeKit(c, S, 'shell', 7); for (const w of WALLS) shell.wall(w.axis, w.p[0], w.p[1], w.a[0], w.a[1], w.h, w.open, { waterline: 1.7 }); for (const z of Object.values(ZONES)) shell.sol(z.r[0] - 2, z.h, z.r[1] - 2, z.r[2] + 2, z.h + 3, z.r[3] + 2).userData.box.ghost = true; /* a lid nobody sees: no climbing over the walls */ shell.done();

@@ -136,7 +136,7 @@ export function flow(K) {
   const drown = (e) => { e.dead = true; e.group.visible = false; e.bar.visible = e.tele.visible = false; e.arrow?.remove(); };
   const place = () => { f.front.position.set(0, -sink, z); f.sheet.position.set(0, 2.7 - sink, z + 2.9); f.sheet.scale.z = Math.max(1, -122 - z); };
   const start = () => {
-    on = true; z = -136; wait = 1.6; last = P.pos.z; f.front.visible = f.sheet.visible = true; c.setCheckpoint(0, -153, 0); c.story.objective(M, '¡Corre! Llega a la salida'); c.sw('explosion', { p: V(0, 4, -142), v: 0.8, ref: 14 }); c.shake(0.35);
+    on = true; z = -136; wait = 1.6; last = P.pos.z; f.front.visible = f.sheet.visible = true; c.hold(f.front, f.sheet); c.setCheckpoint(0, -153, 0); c.story.objective(M, '¡Corre! Llega a la salida'); c.sw('explosion', { p: V(0, 4, -142), v: 0.8, ref: 14 }); c.shake(0.35);
     c.story.say([c.KELLY('¡Se rompió el depósito! ¡No miren atrás, corran!')]); c.noxEmit('Ambiance_Waterfall_Strong', 0, 2, z, 0.9, 50); const roar = c.NOX.emit[c.NOX.emit.length - 1];
     c.tasks.push((dt) => {
       if (over) { sink += dt * 0.75; place(); if (sink < TOP + 0.4) return true; f.front.visible = f.sheet.visible = false; c.NOX.emit.splice(c.NOX.emit.indexOf(roar), 1); roar.src?.gain.gain.setTargetAtTime(0, roar.src.gain.context.currentTime, 1.5); return false; }
@@ -164,6 +164,6 @@ export function flow(K) {
       { t: 5, cam: [[0.8, 2.1, -203], [0.4, 2.5, -208]], look: [[0, 3.4, -222], [0, 3.2, -222]], fov: [42, 38], on: () => { at(P, 0, -218.6); at(al(0), -1.9, -218.2); at(al(1), 1.9, -218); }, say: [c.KELLY('Los tengo otra vez en pantalla. Respiren.')] },
       { t: 5, cam: [[-2.6, 1.7, -212.4], [-2, 1.75, -212.9]], look: [[0.1, 1.2, -219], [0.2, 1.35, -219]], fov: [40], say: [c.line(0, 'Huele a río. Nunca me había gustado tanto.'), c.line(1, 'Mira. Olocuilta sigue en pie.')] },
       { t: 6.5, cam: [[2.6, 2.6, -211], [0, 5.4, -199]], look: [[0, 4.8, -222], [0, 5, -222]], fov: [40, 50], say: [c.KELLY('Mandaré a alguien por ustedes. Buen trabajo, equipo.')] },
-    ], 0).then(() => { c.story.toast('Misión 2 completada', 'Alcantarillas de Olocuilta', 6); c.story.objective(''); });
+    ], 0).then(() => { c.story.toast('Misión 2 completada', 'Alcantarillas de Olocuilta', 6); c.story.objective(''); c.later(6, () => c.nextLevel(3)); });
   });
 }

@@ -6,8 +6,8 @@ import * as T from 'three';
 const STYLE = { broad: .71, detail: .12, angle: 32, scatter: .9, stretch: 1, jitter: .49, coverage: 1, relief: .32, bands: 3, softness: .18, cel: .93, rimBrush: .85, ink: .34, portrait: 1, planes: 1, warmth: 1 };
 const ALPHA = .86, MOST = 1.2;
 // what GRÁFICOS can change while playing: raised strokes (height, length, amount), brush size, brush texture, colour variation, edge light width,
-// edge light from the map's lamps, printed dots, comb cuts and chips, violet in the shadows, brushwork on architecture, marks inside the light beams
-export const PAINT_DEF = { lift: 2, reach: .5, amount: .59, scale: 1.98, impasto: .54, chroma: .96, rimWidth: .2, lampRim: 3.2, dots: 1, cuts: 1, hue: .5, wall: 1, rays: 1 };
+// edge light from the map's lamps, printed dots, comb cuts and chips, violet in the shadows, pen lines and coloured shadows on characters, brushwork on architecture, marks inside the light beams
+export const PAINT_DEF = { lift: 2, reach: .5, amount: .59, scale: 1.98, impasto: .54, chroma: .96, rimWidth: .2, lampRim: 3.2, dots: 1, cuts: 1, hue: .5, ink: .6, wash: .35, wall: 1, rays: 1 };
 const U = Object.fromEntries(Object.entries(PAINT_DEF).map(([k, v]) => ['k_' + k, { value: v }]));
 export const setPaint = (k, v) => { U['k_' + k].value = v; };
 
@@ -386,7 +386,7 @@ export function paintBulb(m) {
       { vec3 u=bW*4.; float band=abs(dot(normalize(bN),normalize(bV)))+sin(u.x*13.+u.y*16.)*.039+sin(u.y*33.)*.021;
         vec3 hot=outgoingLight; float peak=max(hot.r,max(hot.g,hot.b));
         outgoingLight=hot*(.48+.45*smoothstep(.14,.18,band)+.35*smoothstep(.46,.52,band));
-        outgoingLight=mix(outgoingLight,mix(hot,vec3(1.,.925,.7)*peak,.55),smoothstep(.67,.72,band))+peak*.3*smoothstep(.89,.93,band); }
+        outgoingLight=mix(outgoingLight,mix(hot,vec3(1.,.925,.7)*peak,.55),smoothstep(.67,.72,band))+peak*1.4*smoothstep(.86,.95,band); } // the core is brighter than the picture can show: it burns white and glows
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'paintBulb'; return m;
@@ -456,7 +456,8 @@ varying vec3 paintPos,paintNormal;
 uniform sampler2D paintAtlas, paintKeys;
 ${portraitGLSL}
 ${PRINT}
-uniform float g_scale, k_scale, k_impasto, k_chroma, k_rimWidth;
+uniform float g_scale, k_scale, k_impasto, k_chroma, k_rimWidth, k_ink, k_wash;
+vec3 artNormal, artBase; float artNoise;
 ${Object.entries(STYLE).map(([k, v]) => `const float g_${k} = ${v.toFixed(4)};`).join('\n')}
 vec4 strokes(vec2 p,out vec3 key){
   float a=radians(g_angle);
@@ -529,9 +530,22 @@ vec3 gouMarks(vec3 color){
   }
   return c;
 }
-vec3 gouInk(vec3 c) { return mix(c, vec3(.016, .007, .016) + .32 * paintRim, smoothstep(.84, .94, silhouette + rimMark * .105) * smoothstep(-.32, .12, .14 - rimMark) * g_ink * (1. - .96 * softenSkin)); }
+// the kit's ink and shadow controls (finishArt): shadows washed with violet, folds darkened, a dry pen on outlines and inside edges. The face stays clean, and the pen gives way where a light paints the edge
+vec3 penAndWash(vec3 c) {
+  float facing = clamp(abs(dot(artNormal, normalize(vViewPosition))), 0., 1.), crease = smoothstep(.055, .36, length(fwidth(artNormal))), guard = 1. - softenSkin, light = clamp(paintLit + paintPoolV, 0., 1.);
+  float dark = 1. - smoothstep(.035, .69, light + artNoise * .15);
+  const vec3 tint = vec3(.305, .0935, 1.), pen = vec3(.0185, .0056, .0307); // the kit's #6537ab at full strength and #251331, linear
+  c = mix(c, c * (.46 + .60 * tint) + tint * (dot(c, vec3(.22, .69, .09)) * .18), clamp(k_wash * dark * guard, 0., 1.));
+  c *= 1. - min(.81, k_wash * .7 * guard * crease * (.22 + .58 * dark));
+  float width = .25 * (1. + artNoise * .35), aa = clamp(fwidth(facing), .004, .12), edge = 1. - smoothstep(width - aa, width + aa, facing);
+  float dry = mix(1., smoothstep(-.48, .03, artNoise + .155), .43), inside = max(crease, smoothstep(.14, .59, length(fwidth(artBase)))) * .55;
+  float lit = smoothstep(.08, .4, energy(paintRim));
+  return mix(c, pen * (.62 + .61 * light) + .078 * c, clamp(k_ink * max(edge, inside) * dry * guard * (1. - lit), 0., 1.));
+}
+vec3 gouInk(vec3 c) { if (k_ink + k_wash > 0.) c = penAndWash(c); return mix(c, vec3(.016, .007, .016) + .32 * paintRim, smoothstep(.84, .94, silhouette + rimMark * .105) * smoothstep(-.32, .12, .14 - rimMark) * g_ink * (1. - .96 * softenSkin)); }
 `;
 const surface=`
+  artNormal=normal; artBase=diffuseColor.rgb;
   ${portraitZones}
   cheekAllowance=0.;
   if(faceBlend>0.){
@@ -549,6 +563,7 @@ const surface=`
     brush=weights.x*bx+weights.y*by+weights.z*bz;
     paintKey=weights.x*kx+weights.y*ky+weights.z*kz;
   }
+  artNoise=(brush.a-.5)*.72+(brush.b-.5)*.68;
   float mask=smoothstep(.94-g_coverage,1.0-g_coverage,mix(brush.z,brush.w,g_broad));
   vec4 b=(brush-.5)*mask;
   float stroke=b.z*2.*k_impasto;

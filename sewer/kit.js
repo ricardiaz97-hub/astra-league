@@ -160,11 +160,11 @@ export function makeKit(c, S, id, seed) {
     // hold T near a point. o: r, secs, label, on() when done, when() if it is live
     hold(x, y, z, o) { const h = { zone: id, p: V(x, y, z), k: 0, r: 2.2, secs: 2.5, label: 'usar', ...o, done: false }; S.holds.push(h); return h; },
     // red hand wheel on a stand; turns with h.k of its hold
-    valve(x, y, z, dir, h, o = {}) { const r = o.r ?? 0.55, g = new THREE.Group(), mat = paintMat({ color: o.col ?? C.red, metal: 0.4, world: 1, rough: 0.4 }); g.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 8, 28), mat)); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.07, 0.05), mat); b.rotation.z = k * Math.PI / 3; g.add(b); } const [dx, dz, ry] = DIR[dir]; g.position.set(x + dx * 0.45, y + 1.2, z + dz * 0.45); g.rotation.y = ry; keep(g); STORY.cover.pop(); G.at(x, y, z, ry); G.box('metal', -0.3, 0, -0.25, 0.3, 1.5, 0.2, C.steel, 0.04); G.tube('metal', [[0, 1.2, 0.1], [0, 1.2, 0.5]], 0.06, C.black, 8); O(); sol(x - 0.3, y, z - 0.3, x + 0.3, y + 1.5, z + 0.3, 'metal2'); if (h) tasks.push(() => { g.rotation.z = h.k * 2.4; return !h.done || g.rotation.z < h.secs * 2.4 - 0.05; }); return g; },
+    valve(x, y, z, dir, h, o = {}) { const r = o.r ?? 0.55, g = new THREE.Group(), mat = paintMat({ color: o.col ?? C.red, metal: 0.4, world: 1, rough: 0.4 }); g.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 8, 28), mat)); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.07, 0.05), mat); b.rotation.z = k * Math.PI / 3; g.add(b); } const [dx, dz, ry] = DIR[dir]; g.position.set(x + dx * 0.45, y + 1.2, z + dz * 0.45); g.rotation.y = ry; keep(g); STORY.cover.pop(); G.at(x, y, z, ry); G.box('metal', -0.3, 0, -0.25, 0.3, 1.5, 0.2, C.steel, 0.04); G.tube('metal', [[0, 1.2, 0.1], [0, 1.2, 0.5]], 0.06, C.black, 8); O(); sol(x - 0.3, y, z - 0.3, x + 0.3, y + 1.5, z + 0.3, 'metal2'); if (h) tasks.push(c.onBeat(() => { g.rotation.z = h.k * 2.4; return !h.done || g.rotation.z < h.secs * 2.4 - 0.05; })); return g; },
     done() { O(); G.flush(); },
   };
   // a turning rotor or any part you animate: K.spin(mesh, 'x'|'y'|'z', () => speed)
-  K.spin = (m, ax, f) => tasks.push((dt) => { m.rotation[ax] += f() * dt; return true; });
+  K.spin = (m, ax, f) => tasks.push(c.onBeat((dt) => { m.rotation[ax] += f() * dt; return true; }));
   return K;
 
   function waterMat(o) {

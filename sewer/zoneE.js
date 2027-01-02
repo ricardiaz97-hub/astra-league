@@ -148,9 +148,9 @@ export function flow(K) {
   // a side opens: the plate climbs its screws, the hall drains through it and that side's mouths run dry
   const open = (id) => {
     const s = E.sluice[id]; teal(E.lamps[id]); c.removeBox(s.col); c.LSH.dirty = true; c.noxAt('Truck_Back_Door_Opening', V(s.x, 4, -143), 1, 60); for (const m of s.gush) m.visible = true;
-    const top = s.gush[0], y0 = top.position.y; let t = 0; c.tasks.push((dt) => { const k = Math.min(1, (t += dt) / 4), e = ease(k); for (const m of s.parts) m.position.y = 5.6 * e; top.scale.y = Math.max(0.02, e); top.position.y = WATER + (y0 - WATER) * top.scale.y; return k < 1; });
+    const top = s.gush[0], y0 = top.position.y; let t = 0; c.tasks.push(c.onBeat((dt) => { const k = Math.min(1, (t += dt) / 4), e = ease(k); for (const m of s.parts) m.position.y = 5.6 * e; top.scale.y = Math.max(0.02, e); top.position.y = WATER + (y0 - WATER) * top.scale.y; return k < 1; }));
     c.noxEmit('Ambiance_Waterfall_Strong', s.x, 1.5, -143, 0.5, 34);
-    const F = E.falls[id].map((m) => [m, m.position.y, m.geometry.parameters?.height]); let u = 0; c.tasks.push((dt) => { const k = Math.min(1, (u += dt) / 2.2); for (const [m, y] of F) if (y > 1) { m.scale.y = Math.max(0.01, 1 - k); m.position.y = WATER + (y - WATER) * m.scale.y; } if (k === 1) for (const [m] of F) m.visible = false; return k < 1; });
+    const F = E.falls[id].map((m) => [m, m.position.y, m.geometry.parameters?.height]); let u = 0; c.tasks.push(c.onBeat((dt) => { const k = Math.min(1, (u += dt) / 2.2); for (const [m, y] of F) if (y > 1) { m.scale.y = Math.max(0.01, 1 - k); m.position.y = WATER + (y - WATER) * m.scale.y; } if (k === 1) for (const [m] of F) m.visible = false; return k < 1; }));
     for (const [w, e] of E.snd) if (w === id && e) { e.r = 0; }
   };
   const fight = (name, waves, done) => { E.busy = true; c.encounter(name, waves, () => { E.busy = false; done(); }, { after: 1e4 }); };
@@ -164,7 +164,7 @@ export function flow(K) {
   E.turned = (id) => {
     E.n++; goal(); c.shake?.(0.25);
     if (id !== 'I') { open(id); c.story.say(id === 'W' ? [c.KELLY('La oeste está abriendo. Se oye hasta acá.'), c.line(0, 'Y ellos también la oyeron. ¡Arriba, en las pasarelas!')] : [c.line(1, 'Compuerta este abierta. El agua ya se está yendo.'), c.KELLY('Vienen por el sur. Usen las columnas para cubrirse.')]); fight('E ' + id, waves[id], () => { c.setCheckpoint(id === 'W' ? -22 : 18, id === 'W' ? -88 : -84, LANE); next(); }); return; }
-    teal(E.lamps.I); let t = 0; c.tasks.push((dt) => { t += dt; E.wheel.rotation.y += dt * 1.6 * Math.max(0, 1 - t / 7); return t < 7; }); c.noxAt('Truck_Back_Door_Opening', V(CX, 6, CZ), 1, 60);
+    teal(E.lamps.I); let t = 0; c.tasks.push(c.onBeat((dt) => { t += dt; E.wheel.rotation.y += dt * 1.6 * Math.max(0, 1 - t / 7); return t < 7; })); c.noxAt('Truck_Back_Door_Opening', V(CX, 6, CZ), 1, 60);
     c.story.say([c.KELLY('Es la última. Aguanten mientras cede la presión.'), c.line(0, 'Viene uno grande. ¡No se queden en la isla!')]);
     fight('E clímax', waves.I, () => { S.open('F'); E.exit.material.color.set(0xe8e2d0); c.setCheckpoint(0, -131, 0); c.story.toast('Depósito abierto', 'El túnel de descarga está libre', 4); c.story.objective(M, 'Sal por el túnel de descarga'); c.story.say([c.line(1, '¿Eso fue todo?'), c.KELLY('En el depósito, sí. La compuerta del sur está subiendo: sigan el agua y salgan de ahí.'), c.line(0, 'Por fin una corriente que va para donde queremos.')]); });
   };
