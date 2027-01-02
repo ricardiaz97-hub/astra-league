@@ -135,9 +135,20 @@ export function flow(K) {
   let on = false, over = false, z = 0, wait = 0, hit = 0, beat = 0, down = false, last = 0, spray = 0, sink = 0; const bang = V();
   const drown = (e) => { e.dead = true; e.group.visible = false; e.bar.visible = e.tele.visible = false; e.arrow?.remove(); };
   const place = () => { f.front.position.set(0, -sink, z); f.sheet.position.set(0, 2.7 - sink, z + 2.9); f.sheet.scale.z = Math.max(1, -122 - z); };
+  const crack = c.decal('Spiderweb_Plaster_Crack', -8.5, 3.5, -148.06, 3, 3, Math.PI); crack.visible = false; // made with the level, so its picture is ready when the wall breaks
   const start = () => {
     on = true; z = -136; wait = 1.6; last = P.pos.z; f.front.visible = f.sheet.visible = true; c.hold(f.front, f.sheet); c.setCheckpoint(0, -153, 0); c.story.objective(M, '¡Corre! Llega a la salida'); c.sw('explosion', { p: V(0, 4, -142), v: 0.8, ref: 14 }); c.shake(0.35);
-    c.story.say([c.KELLY('¡Se rompió el depósito! ¡No miren atrás, corran!')]); c.noxEmit('Ambiance_Waterfall_Strong', 0, 2, z, 0.9, 50); const roar = c.NOX.emit[c.NOX.emit.length - 1];
+    // the storyboard's four shots, each shorter than the last. The water only plays its part here: the real chase starts behind you when they end
+    crack.visible = true;
+    const jet = () => { let t = 0; c.tasks.push((dt) => { if ((t += dt) > 0.7) for (let i = 0; i < 5; i++) c.px(V(-8.7, 3.4, -148.1), { v: V(1.1 + Math.random() * 0.5, 0.5 + Math.random() * 0.4, -3.6 - Math.random() * 1.6), g: 7, s: 0.05, s1: 0.18, c: 0xa9c4c8, a: 0.5, l: 0.6, cell: 2, add: 0, sp: 1 }); return c.CINE.on && c.CINE.i < 1; }); };
+    c.tasks.push((dt) => { if (!c.CINE.on) { z = -136; place(); return false; } if (c.CINE.i === 1) z = Math.max(-146, z - dt * 5); else if (c.CINE.i > 1) z = P.pos.z + 5.5; if (c.CINE.i === 2) for (const a of STORY.allies.slice(0, 2)) if (a.hold) a.pos.z = a.hold.z = P.pos.z + 0.6; place(); return true; });
+    c.cine([
+      { t: 2, mm: [60], f: 2, cam: [[-7, 2.7, -152]], look: [[-8.5, 3.4, -148]], on: () => { c.stage(P, 0, 0, -153, 0); jet(); } },
+      { t: 2.4, mm: [18], f: 8, shake: 0.03, cam: [[0.4, 1.1, -157]], look: [[0, 3, -140]], on: () => { c.stage(P, 5.4, 0, -159, 0); c.shake(0.5); }, say: [c.KELLY('¡Se rompió el depósito! ¡No miren atrás, corran!')] },
+      { t: 1.5, mm: [85], f: 2.8, shake: 0.012, cam: [c.by(P, 7.5, 0.5, -0.35)], look: [c.by(P, 0, 0.1, -0.35)], walk: [0, -156.6], on: () => { c.stage(P, 0, 0, -149.4, 0, { clip: null }); [0, 1].forEach((i) => { const a = STORY.allies[i]; c.stage(a, i ? 1.3 : -1.3, 0, -148.8, 0, { clip: 'Sprint_Loop' }); }); } },
+      { t: 1.6, mm: [55], f: 2.8, roll: 0.13, shake: 0.02, cam: [c.by(P, -1.9, 0.5, 0.12)], look: [c.by(P, 30, 0.6, 1.2)], focus: [c.by(P, -0.1), c.by(P, 40)], on: () => c.stage(P, 0, 0, -153, 0) },
+    ], 0);
+    c.noxEmit('Ambiance_Waterfall_Strong', 0, 2, z, 0.9, 50); const roar = c.NOX.emit[c.NOX.emit.length - 1];
     c.tasks.push((dt) => {
       if (over) { sink += dt * 0.75; place(); if (sink < TOP + 0.4) return true; f.front.visible = f.sheet.visible = false; c.NOX.emit.splice(c.NOX.emit.indexOf(roar), 1); roar.src?.gain.gain.setTargetAtTime(0, roar.src.gain.context.currentTime, 1.5); return false; }
       if (c.CINE.on) return true;
@@ -161,9 +172,10 @@ export function flow(K) {
     over = true; sink = TOP + 0.4; for (const e of c.enemies) if (!e.dead && inF(e)) drown(e); c.hookOff(); P.hang = P.mantle = null; /* a climb in progress would carry on through the scene */
     const al = (i) => STORY.allies[i], at = (e, x, z0) => { if (e) { e.pos.set(x, 0, z0); e.vel.set(0, 0, 0); } };
     c.cine([
-      { t: 5, cam: [[0.8, 2.1, -203], [0.4, 2.5, -208]], look: [[0, 3.4, -222], [0, 3.2, -222]], fov: [42, 38], on: () => { at(P, 0, -218.6); at(al(0), -1.9, -218.2); at(al(1), 1.9, -218); }, say: [c.KELLY('Los tengo otra vez en pantalla. Respiren.')] },
-      { t: 5, cam: [[-2.6, 1.7, -212.4], [-2, 1.75, -212.9]], look: [[0.1, 1.2, -219], [0.2, 1.35, -219]], fov: [40], say: [c.line(0, 'Huele a río. Nunca me había gustado tanto.'), c.line(1, 'Mira. Olocuilta sigue en pie.')] },
-      { t: 6.5, cam: [[2.6, 2.6, -211], [0, 5.4, -199]], look: [[0, 4.8, -222], [0, 5, -222]], fov: [40, 50], say: [c.KELLY('Mandaré a alguien por ustedes. Buen trabajo, equipo.')] },
+      { t: 5, mm: [35], f: 5.6, cam: [[0, 2, -203], [0, 1.9, -207]], look: [[0, 3.3, -222]], focus: [[0, 1.4, -218.6]], on: () => { c.stage(P, 0, 0, -218.6, 0); c.stage(al(0), -1.05, 0, -218.3, 0); c.stage(al(1), 1.05, 0, -218.2, 0); }, say: [c.KELLY('Los tengo otra vez en pantalla. Respiren.')] },
+      { t: 4, mm: [50], f: 4, cam: [[3.7, 1.62, -220.3]], look: [[0, 1.48, -218.35]], focus: [[0.2, 1.5, -218.5]], say: [c.line(0, 'Huele a río. Nunca me había gustado tanto.')] },
+      { t: 4, mm: [50], f: 1.4, cam: [c.by(al(0) || P, -1.25, 0.42, 0.03)], look: [c.by(al(0) || P, 6, -0.35, -0.1)], focus: [c.by(al(0) || P, 0.55), [-12, 6, -330]], on: () => { const a = al(0); if (a) c.stage(a, -1.05, 0, -218.3, 0, { reach: { r: c.by(a, 0.62, 0.3, -0.24) } }); }, say: [c.line(1, 'Mira. Olocuilta sigue en pie.')] },
+      { t: 7, mm: [30, 24], f: 8, cam: [[0, 2.4, -208], [0, 6.2, -190]], look: [[0, 3.2, -222], [0, 5, -222]], on: () => { const a = al(0); if (a) c.stage(a, -1.05, 0, -218.3, 0); }, say: [c.KELLY('Mandaré a alguien por ustedes. Buen trabajo, equipo.')] },
     ], 0).then(() => { c.story.toast('Misión 2 completada', 'Alcantarillas de Olocuilta', 6); c.story.objective(''); c.later(6, () => c.nextLevel(3)); });
   });
 }

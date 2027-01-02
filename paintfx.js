@@ -170,7 +170,7 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
   mesh.frustumCulled = false; mesh.renderOrder = 6; scene.add(mesh);
 
   const uAmb = { value: 0.5 }, uT = { value: 0 }, SOLID = {};
-  const { uLampP = { value: [] }, uLampC = { value: [] }, uLampN = { value: 0 }, uKeyCol = { value: new T.Color() }, uKeyDirV = { value: new T.Vector3(0, 1, 0) } } = paint;
+  const { uLampP = { value: [] }, uLampC = { value: [] }, uLampN = { value: 0 }, uKeyCol = { value: new T.Color() }, uKeyDirV = { value: new T.Vector3(0, 1, 0) }, uLampW = { value: [] } } = paint;
   for (const [name, g, most, def] of [['blob', weld(new T.IcosahedronGeometry(1, 3)), 900, 'BLOB'], ['spark', new T.OctahedronGeometry(1), 1600, 'SPARK'], ['band', bandGeo(), 160, 'BAND'], ['cross', crossGeo(), 60, 'CROSS']]) {
     const m = new T.InstancedMesh(g, new T.ShaderMaterial({ defines: { [def]: 1 }, uniforms: { paper: { value: paper }, uLampP, uLampC, uLampN, uKeyCol, uKeyDirV, uAmb, uT }, vertexShader: SOLID_V, fragmentShader: SOLID_F, side: T.DoubleSide }), most);
     const att = [m.instanceMatrix]; for (const [k, n] of [['cA', 3], ['cB', 3], ['cC', 3], ['iK', 4], ['iL', 4]]) { const a = new T.InstancedBufferAttribute(new Float32Array(most * n), n); g.setAttribute(k, a); att.push(a); }
@@ -207,6 +207,28 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
   }
   // one puff of an effect: a is how thick it is, 0..1
   const smoke = (p, z, c, a, id, o = {}) => { F.sky ??= sky(F.pos.x, F.pos.z); solid('smoke', p, null, z, z * (o.flat ?? 0.86), z, c, o.k ?? 1, 1 - a, o.fire || 0, id, 0.24, F.sky, F.t * 1.6); };
+  // a few see-through white specks in the air of a level: bugs round the lamps overhead, glints where a lamp reaches. Kept very faint and very few on purpose (user, 2 Jan)
+  const BUGS = 2, GLINTS = 5, FAINT = 0.5, PALE = new T.Color(1, 1, 1), lampAge = new Map(), b1 = new V(), b2 = new V(), b3 = new V();
+  function whit(p, way, long, wide, alpha) { // a thin stroke turned to the camera; p in the world
+    const d = p.distanceTo(eye); alpha *= clamp(d - 0.8); if (j + 4 > MOST || alpha < 0.02) return; if (d > 4) { long *= d / 4; wide *= d / 4; } b3.copy(eye).sub(p).cross(way).setLength(wide); b2.copy(p).sub(F.pos).addScaledVector(way, -long); pair(b2, b3, 0, 3, PALE, alpha, 3); pair(b2.addScaledVector(way, long * 2), b3, 1, 3, PALE, alpha, 3);
+  }
+  function airLife(f) {
+    const dt = clamp(f.t - (f.was ?? f.t)), k = min(1, f.k); f.was = f.t; for (const a of lampAge.values()) a.on = false;
+    for (let i = 0, shown = 0; i < uLampN.value && shown < 3; i++) {
+      const l = uLampW.value[i], far = l ? b1.set(l.x, l.y, l.z).distanceTo(eye) : 99; if (far > 14 || l.y < eye.y + 0.5) continue; shown++;
+      const key = Math.round(l.x * 4) + ',' + Math.round(l.z * 4), a = lampAge.get(key) || { t: 0 }; lampAge.set(key, a); a.on = true; a.t += dt; // they come in slowly, so the flash of a shot never has any
+      for (let n = 0; n < BUGS; n++) {
+        const h = hash(n + Math.abs(l.x + l.z * 3)), w = f.t * (1.3 + h) + h * 40, r = 0.3 + 0.25 * sin(w * 0.37 + n), wing = 0.5 + 0.5 * Math.abs(sin(f.t * 31 + n * 2));
+        b1.set(l.x + cos(w) * r + 0.1 * sin(w * 2.7), l.y - 0.15 + 0.22 * sin(w * 1.3 + n), l.z + sin(w * 1.1) * r); whit(b1, a2.set(-sin(w), 0.5 * cos(w * 1.3), cos(w * 1.1)).normalize(), 0.024, 0.017 * wing, 0.6 * k * clamp(a.t - 0.5) * clamp((14 - far) / 4));
+      }
+    }
+    for (const [key, a] of lampAge) if (!a.on) lampAge.delete(key);
+    for (let i = 0; i < GLINTS; i++) {
+      const h = hash(i + 200), d = 9, x = frac(h * 5 - f.pos.x / d + f.t * 0.008), y = frac(h * 9 - f.pos.y / 4 + f.t * 0.006), z = frac(h * 13 - f.pos.z / d), on = sin(f.t * (0.7 + h) + i * 2.4); if (on < 0.55) continue;
+      b1.set(f.pos.x + (x - 0.5) * d, f.pos.y + (y - 0.5) * 4, f.pos.z + (z - 0.5) * d); let lit = 0; for (let n = 0; n < uLampN.value; n++) { const l = uLampW.value[n]; if (l) lit = max(lit, 1 - b2.set(l.x, l.y, l.z).distanceTo(b1) / uLampP.value[n].w); }
+      const s = 0.03 * (on - 0.55) / 0.45, al = FAINT * k * clamp(lit * 2) * sin(x * PI) * sin(z * PI); if (al < 0.02) continue; whit(b1, a2.set(0, 1, 0), s, 0.006, al); whit(b1, a2.copy(eye).sub(b1).setY(0).normalize().set(a2.z, 0, -a2.x), s, 0.006, al);
+    }
+  }
   const along = (d) => Q1.setFromUnitVectors(Yup, dirV.copy(d).normalize()); // +Y of a shape along d
   const facing = (d) => Q1.setFromUnitVectors(Zup, dirV.copy(d).normalize()); // a band's axis along d
   // light spill: the strongest few near the camera are handed to the level's lamps every frame
@@ -386,6 +408,19 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
       const n = low() ? 12 : 20, e = clamp(t * 7) * clamp((1 - t) * 1.7), grow = ease(clamp(t * 1.5)), way = (u, v) => v.set(0.1 * sin(u * 5 + f.t * 1.2 + f.seed) * u, 0.05 + 0.75 * u * grow, (0.62 * u + 0.15 * sin(u * 7.5 - f.t * 2.2) * Math.sqrt(u)) * grow);
       for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, z = (0.018 + 0.085 * sin(min(1, u * 1.15) * PI * 0.62) * (0.8 + 0.3 * sin(u * 9 - f.t * 2))) * (0.7 + 0.5 * t); way(u + 0.03, a2); way(u, a1); a2.sub(a1); F.sky ??= sky(F.pos.x, F.pos.z); solid('smoke', a1, along(a2), z * 0.75, z * 1.9, z * 0.75, MIST, 1.15, 1 - 0.62 * e * (1 - 0.45 * u), 0, i, 0.14, F.sky, f.t); }
     },
+    // ---- the acrobatics: white, see-through brush marks like the roll and the landing
+    flip(t, c, f) { // ribbons turning with a body in the air, centred on it; the hoop stands in YZ. f.way 1 forwards, -1 backwards; f.twist winds them up along X for the spins
+      const e = clamp((1 - t) * 2.4) * clamp(t * 9), a = f.seed - (f.way || 1) * t * TAU; for (let i = 0; i < 4; i++) { const h = hash(i + f.id); arc(at(f.twist ? (i - 1.5) * 0.36 : (h - 0.5) * 0.3, 0, 0), 0.72 + 0.26 * h, a + i * 1.6, 0.8 + 0.7 * h, (0.06 + 0.1 * h) * e, PI / 2, PI / 2, 0, i % 2 ? WHITE.hue : c.pale, 0.55 * e, i, 0.9); }
+      for (let i = 0; i < 3; i++) { const h = hash(i + f.id + 3); smoke(at((h - 0.5) * 0.6, -0.45 - 0.35 * i, (h - 0.5) * 0.5), 0.08 + 0.16 * ease(t) * (0.5 + h), MIST, 0.32 * (1 - t), i); }
+    },
+    dive(t, c, f) { // coming down hard: marks torn upwards off the body. +Z is up, and it stays with him
+      const e = clamp((1 - t) * 1.8) * clamp(t * 9); for (let i = 0; i < 6; i++) { const h = hash(i + f.id), b = i * 1.05 + f.seed, r = 0.34 + 0.2 * h; sweep(at(cos(b) * r, sin(b) * r, 0.5 + 0.9 * h + 0.5 * t), a2.set(cos(b) * 0.1, sin(b) * 0.1, 1).normalize(), (0.8 + 0.9 * h) * (0.5 + 0.5 * ease(t)), (0.06 + 0.07 * h) * e, i % 3 ? WHITE.hue : c.pale, 0.55 * e, i); }
+      smoke(at(0, 0, 1.9 + 0.5 * t), 0.12 + 0.16 * t, MIST, 0.3 * (1 - t), 0);
+    },
+    claw(t, c, f) { // four fingers dragged through the air in front of him, +Y ahead and +Z up; f.way the side the hand comes from, f.down for both fists brought down
+      const e = clamp((1 - t) * 1.7), w = (f.way || 1); for (let i = 0; i < 4; i++) { const h = hash(i + f.id), o = (i - 1.5) * 0.15; if (f.down) arc(at(o * 1.6, 0.1, 0), 0.95 - 0.05 * h, 0.75 - 1.1 * ease(t), 0.9 + 0.3 * h, 0.11 * e, PI / 2, PI / 2, 0, i % 3 ? WHITE.hue : c.pale, 0.6 * e, i, 0.9); else arc(at(0, 0.1, -o), 0.9 + 0.08 * h, PI / 2 + w * (0.55 - 1.3 * ease(t)) - 0.6, 1.2 + 0.3 * h, 0.1 * e, w * 0.35, 0, 0, i % 3 ? WHITE.hue : c.pale, 0.6 * e, i, 0.9); }
+      for (let i = 0; i < 2; i++) smoke(at((i - 0.5) * 0.5, 0.9 + 0.2 * t, -0.1), 0.08 + 0.14 * t, MIST, 0.3 * (1 - t), i);
+    },
     lines(t, c, f) { // speed: long marks streaming back off the body, along -Y
       const k = env(t, 0.15, 0.6); for (let i = 0; i < N(9); i++) { const h = hash(i + f.id), b = i * 2.4, r = 0.25 + 0.45 * hash(i + 7), l = (0.5 + 0.9 * h) * k, p = at(cos(b) * r, -0.3 - 0.9 * frac(h * 7 + t * 0.9), sin(b) * r); if (i % 3) solid('spark', p, null, 0.018, l * 0.5, 0.018, c, 1.5, 0, 0.9, i); else stroke(center.copy(p), Yup, l * 1.3, 0.07 + 0.08 * h, i % 2 ? 0 : 2, i % 2 ? c.hue : c.pale, 0.85 * k, i); }
     },
@@ -433,7 +468,7 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
     column(t, c, f) { // a tall column of smoke leaning with the wind, lit by the fire below it
       const a = f.t; for (let i = 0; i < 11; i++) { const u = frac(a * 0.055 + i / 11), h = hash(i + f.id), b = i * 2.4, w = 0.75 + 2.1 * u; smoke(at(0.35 * cos(b) + 3.2 * u * u, 0.8 + 9 * u, 0.35 * sin(b)), w * (1.05 + 0.15 * h), c, 0.8 * clamp(u * 9) * (1 - clamp(u * 1.25 - 0.25)), i * 11, { fire: clamp(0.4 - u * 1.8) }); }
     },
-    motes(t, c, f) { for (let i = 0, m = Math.round(70 * f.k); i < m; i++) { const h = hash(i), d = 15, x = frac(h * 5 - f.pos.x / d + f.t * 0.012), y = frac(h * 9 - f.pos.y / 6 + f.t * (0.006 + 0.014 * hash(i + 4))), z = frac(h * 13 - f.pos.z / d + 0.008 * f.t), w = (0.006 + 0.008 * hash(i + 7)) * sin(x * PI) * sin(z * PI); put('spark', f.pos.x + (x - 0.5) * d, f.pos.y + (y - 0.5) * 6, f.pos.z + (z - 0.5) * d, along(a2.set(sin(f.t * 0.6 + i), 0.6, cos(f.t * 0.5 + i))), w, w * 1.7, w, c, 1.6, 0, 0, i); } }, // dust hanging in the air
+    motes(t, c, f) { for (let i = 0, m = Math.round(70 * f.k); i < m; i++) { const h = hash(i), d = 15, x = frac(h * 5 - f.pos.x / d + f.t * 0.012), y = frac(h * 9 - f.pos.y / 6 + f.t * (0.006 + 0.014 * hash(i + 4))), z = frac(h * 13 - f.pos.z / d + 0.008 * f.t), w = (0.006 + 0.008 * hash(i + 7)) * sin(x * PI) * sin(z * PI); put('spark', f.pos.x + (x - 0.5) * d, f.pos.y + (y - 0.5) * 6, f.pos.z + (z - 0.5) * d, along(a2.set(sin(f.t * 0.6 + i), 0.6, cos(f.t * 0.5 + i))), w, w * 1.7, w, c, 1.6, 0, 0, i); } if (f.k > 0) airLife(f); }, // dust hanging in the air
     embers(t, c, f) { for (let i = 0; i < N(54); i++) { const h = hash(i), y = frac(h * 9 + f.t * (0.03 + 0.05 * hash(i + 4))), x = frac(h * 5 - f.pos.x / 26 + f.t * 0.03), z = frac(h * 13 - f.pos.z / 26 + 0.01 * f.t), w = (i % 4 ? 0.018 : 0.03) * sin(y * PI); put('spark', f.pos.x + (x - 0.5) * 26 + sin(f.t + i) * 0.4, f.pos.y + (y - 0.4) * 12, f.pos.z + (z - 0.5) * 26, along(a2.set(sin(f.t * 2 + i), 1, cos(f.t * 1.7 + i))), w, w * 2.6, w, i % 4 ? c : DUST, 2, 0, i % 4 ? 1 : 0, i); } },
   };
   // the body's marks are white and see-through, or the hero's colour (user, 1 Jan: no cyan, no lozenges)

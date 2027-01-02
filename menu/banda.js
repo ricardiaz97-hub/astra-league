@@ -2,7 +2,7 @@ const photos={play:"barrio.jpg",market:"market.jpg",temple:"temple.jpg",sewer:"s
 const board=$('#board'),embedded=parent!==window&&location.hash==='#game'
 const maps=['Campo de entrenamiento','El Templo','Pista de movimiento'],modes=['Todos contra todos','Por equipos','Rey de la colina'],missions=['Mercado de Olocuilta','Alcantarillas','Hotel Aurora'],mapIds=['campo','templo','pista'],modeIds=['dm','tdm','koth']
 const states={start:'Inicio',device:'Dispositivo',menu:'Menú principal',heroes:'Héroes',weapons:'Armas',story:'Historia',arena:'Arena',mp:'Multijugador',graphics:'Gráficos',controls:'Controles',pause:'Pausa',boot:'Primera carga',loadArena:'Carga · Arena',loadMarket:'Carga · Mercado',loadSewer:'Carga · Alcantarillas',zero:'Carga al 0 %',half:'Carga al 50 %',stuck:'Carga detenida',error:'Error de carga',waiting:'Sala de espera',intro:'Presentación',victory:'Victoria',defeat:'Derrota',score:'Marcador final',mission:'Inicio de misión',complete:'Misión completada',failed:'Misión fallida',checkpoint:'Punto de control',eliminated:'Eliminación',quit:'Confirmar salida',lost:'Sin conexión'}
-let weapons=[],keyList=[],hush=false // the game sends the real guns, heroes and controls (fromHost)
+let weapons=[],gears=[],gear='odm',keyList=[],hush=false // the game sends the real guns, heroes and controls (fromHost)
 const tips=['Pulsa F justo antes del impacto para bloquear.','Con C puedes deslizarte mientras corres.','En la historia, mantén T junto a un aliado caído para levantarlo.','E activa tu poder y X, tu definitiva.','Mantén el clic derecho para cargar el disparo.']
 let device='',map=1,mode=0,mission=0,squad=[10,4],loadout=[0,5],weapon=0,tab=0,stepTimer,at=0,previous='menu',returnFrom='menu',fromPause=false,playing=false,custom={},errActions=[],flags={quality:1,fov:70,brightness:100},seq=0,channel,room='',members=[],host=false,ready=false,heartbeat,lastRoom=0
 const playerId=crypto.randomUUID?.()||String(Math.random())
@@ -74,7 +74,7 @@ board.oninput=e=>{let id=e.target.dataset.range;if(id){flags[id]=+e.target.value
 function weaponPage(){
  const w=weapons[weapon];if(!w)return
  const row=(slot,cmd)=>weapons.map((x,j)=>x.slot===slot?btn(x.name,cmd+':'+j,loadout.includes(j)?'on':''):'').join('')
- set(tag('Arsenal · '+heroes[hero].name)+title('ELIGE TUS ARMAS','compact')+'<h4>Principal · tecla 1</h4>'+row('gun','weapon')+'<h4>Secundaria · tecla 3</h4>'+row('sec','secondary')+'<h4>'+esc(w.name)+'</h4>'+p(w.desc,'subdued')+'<div class="bars">'+w.bars.map(([s,v])=>'<div><span>'+esc(s)+'</span><i><u style="width:'+v+'%"></u></i></div>').join('')+'</div>',confirm('Listo','arm'),art(-1,false))
+ set(tag('Arsenal · '+heroes[hero].name)+title('ELIGE TUS ARMAS','compact')+'<h4>Principal · tecla 1</h4>'+row('gun','weapon')+'<h4>Secundaria · tecla 3</h4>'+row('sec','secondary')+(gears.length?'<h4>Movimiento · tecla Q</h4>'+gears.map(g=>btn(g.name,'gear:'+g.id,g.id===gear?'on':'')).join('')+p(gears.find(g=>g.id===gear).desc,'subdued'):'')+'<h4>'+esc(w.name)+'</h4>'+p(w.desc,'subdued')+'<div class="bars">'+w.bars.map(([s,v])=>'<div><span>'+esc(s)+'</span><i><u style="width:'+v+'%"></u></i></div>').join('')+'</div>',confirm('Listo','arm'),art(-1,false))
  viewer.hidden=false;viewer.classList.remove('flat');$('#zoom').hidden=true
  all('#spin button:not(#zoom)').forEach(b=>b.hidden=false);$('#spin span').textContent='CARGANDO…'
  let rev=seq
@@ -90,12 +90,12 @@ function displayPage(n,d){
  if(n==='graphics')return renderSettings()
  if(n==='story'){
  squad=squad.filter(i=>i!==hero&&i!==1)
- set(tag('Historia')+title('ELIGE TU ESCUADRÓN','compact')+list(missions.map((m,i)=>'Misión '+(i+1)+' · '+m),'mission',mission)+'<h4>'+esc(heroes[hero].name)+' + '+squad.length+' / 2 aliados</h4><div class="choiceGrid">'+heroes.map((h,i)=>i===hero||i===1?'':btn(h.name.split(' ').pop(),'ally:'+i,squad.includes(i)?'on':'')).join('')+'</div>'+p('Elige dos aliados.'+(mission?'':' El general Isma espera en el parqueo.'),'subdued'),normal+go('Armas','weapons')+confirm('Comenzar','begin'),chooseMission());return}
+ set(tag('Historia')+title('ELIGE TU ESCUADRÓN','compact')+list(missions.map((m,i)=>'Misión '+(i+1)+' · '+m),'mission',mission)+'<h4>'+esc(heroes[hero].name)+' + '+squad.length+' / 2 aliados</h4><div class="choiceGrid">'+heroes.map((h,i)=>i===hero||i===1?'':btn(h.name.split(' ').pop(),'ally:'+i,squad.includes(i)?'on':'')).join('')+'</div>'+p('Elige dos aliados.'+(mission?'':' El general Isma espera en el parqueo.'),'subdued'),normal+confirm('Comenzar','begin'),chooseMission());return}
  if(n==='arena')return set(tag('Arena')+title('ELIGE UN MAPA')+'<div class="stack">'+list(maps,'map',map)+'</div>',normal+confirm('Jugar','play'),chooseMap())
  if(n==='mp'&&map===2)map=1
  if(n==='mp')return set(tag('Hasta 4 jugadores')+title('MULTIJUGADOR')+list(modes,'mode',mode)+'<h4>Mapa</h4>'+list(maps.slice(0,2),'map',map)+'<h4>Código de sala</h4><input id="code" maxlength="4" autocomplete="off" aria-label="Código de sala" placeholder="ABCD">'+btn('Unirme','join')+p(embedded?'Hasta 4 jugadores. Quien crea la sala elige mapa y modo. Funciona por internet y en la misma red.':'Sala local entre pestañas de este navegador.','subdued'),normal+confirm('Crear sala','create'),art(10))
  if(n==='waiting'){set(tag('Sala de espera · Hasta 4 jugadores')+title('MULTIJUGADOR','compact')+'<span class="roomCode">'+esc(room||d.code||'— — — —')+'</span>'+btn('Copiar','copy')+'<h4 id="roomMode"></h4><div id="members"></div>'+p(room?'Comparte el código en otra pestaña.':'Crea una sala para recibir tu código.','subdued'),btn('Salir','leave')+(room?btn(ready?'✓ LISTO':'LISTO','ready',ready?'on':'')+(host?confirm('Comenzar','match'):''):go('Multijugador','mp','primary')));drawRoom();return}
- if(n==='pause')return set(tag('SUNBURNT ARENA')+title('PAUSA')+'<div class="stack">'+btn('Reanudar','resume','on')+go('Héroes','heroes')+go('Armas','weapons')+go('Gráficos','graphics')+go('Controles','controls')+go('Salir al menú','quit')+'</div>','',embedded?'':shot(),false,true)
+ if(n==='pause')return set(tag('SUNBURNT ARENA')+title('PAUSA')+'<div class="stack">'+btn('Reanudar','resume','on')+go('Gráficos','graphics')+go('Controles','controls')+go('Salir al menú','quit')+'</div>','',embedded?'':shot(),false,true)
  if(n==='quit'||n==='lost')return set(tag('SUNBURNT ARENA')+title(n==='quit'?'¿SALIR AL MENÚ?':'CONEXIÓN PERDIDA')+p(n==='quit'?'Se cerrará la partida actual.':'No se pudo mantener la conexión con la sala.'),n==='quit'?pauseBack+confirm('Salir','quit'):normal+confirm('Reintentar','reconnect'),art(12))
  if(n==='intro'){
  const team=(i,s)=>'<div class="team">'+(heroes[i]?.art?'<img alt="" src="'+heroes[i].art+'">':'')+'<b>'+esc(s)+'</b></div>'
@@ -112,14 +112,21 @@ function displayPage(n,d){
  let until=Date.now()+1000*(d.seconds||0);let tick=()=>{let t=Math.max(0,Math.ceil((until-Date.now())/1000));$('#seconds').textContent=d.seconds==null?'—':t?t+' s':'LISTO';if(!t)clearInterval(stepTimer)};stepTimer=setInterval(tick,250);tick();return}
  if(['boot','loadArena','loadMarket','loadSewer','zero','half','stuck'].includes(n)){
  let label=({boot:'SUNBURNT',loadArena:maps[map],loadMarket:missions[0],loadSewer:missions[1]})[n]||'SUNBURNT'
- set(tag('Cargando')+title(d.title||label,'compact')+'<h4 id="step"></h4><div class="progress"><b></b><i></i></div><div class="loadRow"><strong id="percent"></strong><span id="files"></span><span id="clock"></span></div><p id="advice"></p><p id="slow"></p>',normal+btn('Reintentar','retry'),art(({loadMarket:4,loadArena:10,loadSewer:12})[n]??hero,false))
+ set(tag(d.sub||'Cargando')+title(d.title||label,'compact')+'<h4 id="step"></h4><div class="progress"><b></b><i></i></div><div class="loadRow"><strong id="percent"></strong><span id="files"></span><span id="clock"></span></div><p id="advice"></p><p id="slow"></p>',d.external?'':normal+btn('Reintentar','retry'),art(({loadMarket:4,loadArena:10,loadSewer:12})[n]??hero,false))
+ if(d.external)return
  at=Date.now();let tick=()=>{let t=Math.floor((Date.now()-at)/1000);$('#clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');$('#advice').textContent='CONSEJO   /   '+tips[Math.floor(t/6)%tips.length]}
  tick();stepTimer=setInterval(tick,1000)
  if(['zero','half','stuck'].includes(n)){setLoading(n==='zero'?0:50,'Vista previa de carga',null,null);if(n==='stuck')$('#slow').textContent='Conexión lenta. La descarga no ha avanzado.'}
- else if(d.external)setLoading(d.percent,d.step,d.done,d.total)
  else loadArt(n)
  return}
- if(n==='error')return set(tag('Error de carga')+title('NO SE PUDO CARGAR','compact')+p(d.message||'Prueba de error. Comprueba la conexión y vuelve a intentarlo.'),normal+(errActions.length?errActions.map((a,i)=>btn(a[0],'error:'+i,'primary')).join(''):confirm('Reintentar','retry')),art(10))
+ if(n==='error')return set(tag('Error de carga')+title('NO SE PUDO CARGAR','compact')+p(d.message||'Prueba de error. Comprueba la conexión y vuelve a intentarlo.'),(d.external?'':normal)+(errActions.length?errActions.map((a,i)=>btn(a[0],'error:'+i,'primary')).join(''):confirm('Reintentar','retry')),art(10))
+}
+let loadName=''
+function hostLoad(d){ // the game's loading, called a few times a second
+ if(screen!=='boot'||stage.hidden||loadName!==d.title+d.sub){loadName=d.title+d.sub;hush=true;showScreen('boot',{external:true,title:d.title,sub:d.sub});hush=false}
+ const n=Math.round(d.percent??0)
+ $('#step').textContent=d.step;$('#files').textContent=d.count||d.file;$('#clock').textContent=d.clock;$('#advice').textContent=d.tip;$('#percent').textContent=d.percent==null?'…':n+'%'
+ $('.progress b').style.transform='scaleX('+n/100+')'
 }
 function setLoading(percent,step,done,total){
  if(!$('#percent'))showScreen('boot',{external:true,percent,step,done,total})

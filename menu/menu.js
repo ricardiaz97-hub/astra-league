@@ -87,7 +87,7 @@ function poll(){
  if(dir==='c'&&screen==='heroes'&&Math.abs(a[2])>.15)window.spinView?.rotate(a[2]*.09);else move(a[2]||0,a[3]||0)
 }
 setInterval(poll,45)
-addEventListener('message',e=>{if(e.source!==parent||!e.data?.sunHost)return;if(e.data.key)keys(e.data.key);else if(e.data.screen==='error')showError(e.data.message, e.data.labels.map((label,i)=>[label,()=>emit('retryHost',{i})]));else if(e.data.screen==='progress')setLoading(e.data.percent,e.data.step,e.data.done,e.data.total);else fromHost(e.data)})
+addEventListener('message',e=>{if(e.source!==parent||!e.data?.sunHost)return;if(e.data.key)keys(e.data.key);else if(e.data.screen==='error'){hush=true;errActions=e.data.labels.map((label,i)=>[label,()=>emit('retryHost',{i})]);showScreen('error',{message:e.data.message,provided:true,external:true});hush=false;focusButton($('#board .primary'))}else if(e.data.screen==='progress')hostLoad(e.data);else fromHost(e.data)})
 for(let i=0;i<19;i++)$('#fx').insertAdjacentHTML('beforeend','<i class="ember" style="left:'+Math.random()*100+'%;top:'+Math.random()*120+'%;animation-delay:-'+Math.random()*8+'s"></i>')
 
 

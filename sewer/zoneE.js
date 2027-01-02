@@ -171,7 +171,11 @@ export function flow(K) {
   for (const [x, z, y, k] of [[-40, -106.5, 0, 'health'], [42, -104.8, 3.6, 'health'], [0, -134.8, HIGH, 'ult'], [20, -60, WALK, 'health']]) c.pickup(x, y, z, k);
   // the reveal: a few quiet seconds; the valves are armed on entry, so nothing depends on how the shot ends
   c.zone(-24, -66, 28, -58.1, () => {
-    c.setCheckpoint(-3, -61, WALK); E.live = true; goal(); const go = () => { c.story.say([c.line(0, 'No sabía que esto estaba debajo del pueblo.'), c.KELLY('Es el depósito. Con el agua retenida, el túnel de salida no abre. Son tres válvulas: una a cada lado y la maestra en la isla.')]); };
-    c.cine([{ t: 5, cam: [[-3, 3.6, -63.2], [-2.6, 5.4, -68]], look: [[-2, 5, -102], [-2, 13, -102]], fov: [64, 60], on: () => c.story.toast('Gran depósito', 'Bajo Olocuilta', 4) }], 0).then(go);
+    c.setCheckpoint(-3, -61, WALK); E.live = true; goal(); const { P, stage, by, sq } = c;
+    c.cine([
+      { t: 8, mm: [30, 21], f: 4, cam: [[-3, WALK + 1.75, -59.3], [-2.6, 6.2, -67]], look: [[-3, WALK + 1.6, -72], [-2, 13, -102]], focus: [[-3, 3, -61.4], [-2, 8, -102]], on: () => { stage(P, -3, WALK, -61.4, 0); stage(sq(1), -3.75, WALK, -61.1, -0.1); stage(sq(2), -2.3, WALK, -61, 0.1); c.story.toast('Gran depósito', 'Bajo Olocuilta', 4); } },
+      { t: 3, mm: [50], f: 2, cam: [by(P, 1.55, 0.45, 0.42)], look: [by(P, 0, 0, -0.08)], say: [c.line(0, 'No sabía que esto estaba debajo del pueblo.')] },
+      { t: 5, mm: [20], f: 11, cam: [[-2, 11, -63]], look: [[-2, 4.5, -98]], say: [c.KELLY('Es el depósito. Con el agua retenida, el túnel de salida no abre. Son tres válvulas: una a cada lado y la maestra en la isla.')] },
+    ], 0);
   });
 }

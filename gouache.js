@@ -3,7 +3,7 @@
 import * as T from 'three';
 
 // the Courier preset at full strength, with a slim edge light and raised strokes that are tall but short (PAINT_DEF)
-const STYLE = { broad: .71, detail: .12, angle: 32, scatter: .9, stretch: 1, jitter: .49, coverage: 1, relief: .32, bands: 3, softness: .18, cel: .93, rimBrush: .85, ink: .34, portrait: 1, planes: 1, warmth: 1 };
+const STYLE = { broad: .71, detail: .12, angle: 32, scatter: .9, stretch: 1, jitter: .49, coverage: 1, relief: .32, bands: 3, softness: .18, cel: .93, rimBrush: .85, ink: .34, portrait: 1, planes: .35, warmth: .22 };
 const ALPHA = .86, MOST = 1.2;
 // what GRÁFICOS can change while playing: raised strokes (height, length, amount), brush size, brush texture, colour variation, edge light width,
 // edge light from the map's lamps, printed dots, comb cuts and chips, violet in the shadows, pen lines and coloured shadows on characters, brushwork on architecture, marks inside the light beams
@@ -542,7 +542,12 @@ vec3 penAndWash(vec3 c) {
   float lit = smoothstep(.08, .4, energy(paintRim));
   return mix(c, pen * (.62 + .61 * light) + .078 * c, clamp(k_ink * max(edge, inside) * dry * guard * (1. - lit), 0., 1.));
 }
-vec3 gouInk(vec3 c) { if (k_ink + k_wash > 0.) c = penAndWash(c); return mix(c, vec3(.016, .007, .016) + .32 * paintRim, smoothstep(.84, .94, silhouette + rimMark * .105) * smoothstep(-.32, .12, .14 - rimMark) * g_ink * (1. - .96 * softenSkin)); }
+// coloured lamps turned skin to lava and eyes to skin: on a face part of the light's hue gives way to its brightness, most of it in the eyes and teeth
+vec3 faceLight(vec3 c) {
+  vec3 w = vec3(.299, .587, .114); float pale = 1. - smoothstep(.3, .6, 1. - min(artBase.r, min(artBase.g, artBase.b)) / max(.001, max(artBase.r, max(artBase.g, artBase.b))));
+  return mix(c, artBase * dot(c, w) / max(.02, dot(artBase, w)), .5 * softenSkin + .38 * eyeGuard * pale);
+}
+vec3 gouInk(vec3 c) { if (softenSkin > 0.) c = faceLight(c); if (k_ink + k_wash > 0.) c = penAndWash(c); return mix(c, vec3(.016, .007, .016) + .32 * paintRim, smoothstep(.84, .94, silhouette + rimMark * .105) * smoothstep(-.32, .12, .14 - rimMark) * g_ink * (1. - .96 * softenSkin)); }
 `;
 const surface=`
   artNormal=normal; artBase=diffuseColor.rgb;
@@ -569,8 +574,13 @@ const surface=`
   float stroke=b.z*2.*k_impasto;
   b.x+=stroke*.24;
   paintedNoise=(b.x+.32*b.y+.17*b.z*g_detail)*g_relief*3.;
-  softenSkin=faceBlend;eyeGuard=faceBlend*keep;paintDab=(b.z+.28*b.w)*(1.-smoothstep(0.,.1,faceBlend));
-  float paintWeight=1.-faceBlend*(.84+.16*keep);
+  softenSkin=faceBlend;
+  if(portraitBound>.5){ // neck and ears: skin-coloured and close to the face, so they match it
+    float hi=max(artBase.r,max(artBase.g,artBase.b)),sat=1.-min(artBase.r,min(artBase.g,artBase.b))/max(.001,hi);
+    softenSkin=max(softenSkin,smoothstep(.2,.32,sat)*(1.-smoothstep(.86,.95,sat))*smoothstep(.1,.22,hi)*step(artBase.b,artBase.g)*step(artBase.g,artBase.r)*(1.-smoothstep(4.2,5.6,length((fp-vec3(0.,-2.6,-1.5))*vec3(1.25,1.,.9)))));
+  }
+  eyeGuard=faceBlend*keep;paintDab=(b.z+.28*b.w)*(1.-smoothstep(0.,.1,faceBlend));
+  float paintWeight=1.-max(softenSkin*.84,faceBlend*(.84+.16*keep));
   paintedNoise*=paintWeight;
   vec3 brushEye=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
   silhouette=1.-clamp(dot(normal,brushEye),0.,1.);

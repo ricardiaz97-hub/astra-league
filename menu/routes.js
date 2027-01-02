@@ -40,13 +40,14 @@ function roomAction(creating){
 function act(cmd){
  let [a,k]=cmd.split(':'),j=Number(k)
  if(a==='go')return showScreen(k)
- if(['mission','ally','map','mode','tab','weapon','secondary','quality'].includes(a)){
+ if(['mission','ally','map','mode','tab','weapon','secondary','gear','quality'].includes(a)){
  if(a==='mission')mission=j
  if(a==='ally')squad=squad.includes(j)?squad.filter(x=>x!==j):[...squad,j].slice(-2)
  if(a==='map')map=j
  if(a==='mode')mode=j
  if(a==='tab')tab=j
  if(a==='weapon'||a==='secondary'){weapon=j;loadout[+(a==='secondary')]=j;emit('arm',{id:weapons[j].id})}
+ if(a==='gear'){gear=k;emit('gear',{id:k})}
  if(a==='quality')flags.quality=j
  emit('select',{kind:a,value:j});return localUpdate(cmd)
  }
@@ -82,6 +83,7 @@ function keys(k){
  if(stage.hidden)return
  if(screen==='controls')light(({Shift:'Shift',' ':'Espacio',Escape:'Esc',Tab:'Tab'})[k]||k.toUpperCase())
  if(k==='F2'&&!embedded)return $('#all').click()
+ if(embedded&&(screen==='boot'||screen==='error'&&k==='Escape'))return // only the buttons, as the game decides
  if(k==='Escape'){
  if(screen==='start')return
  if(screen==='menu')return showScreen('start')
@@ -123,7 +125,7 @@ motion();dir='c';hero=saved=0;index=0
 function fromHost(d){
  if(d.hello)return emit('ready')
  if(d.cast){
-  d.cast.forEach(c=>Object.assign(heroes.find(h=>h.id===c.id)||{},c));weapons=d.arms;keyList=d.keys
+  d.cast.forEach(c=>Object.assign(heroes.find(h=>h.id===c.id)||{},c));weapons=d.arms;gears=d.gears;gear=d.gear;keyList=d.keys
   loadout=[d.lo.gun,d.lo.sec].map(id=>weapons.findIndex(w=>w.id===id));weapon=loadout[0]
   map=Math.max(0,mapIds.indexOf(d.map));mode=Math.max(0,modeIds.indexOf(d.mode));fromPause=d.live;playing=false
  }

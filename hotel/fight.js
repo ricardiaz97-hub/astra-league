@@ -8,7 +8,8 @@ export function setup(c, S) {
   S.search = () => { if (S.searching) return; S.searching = true; story.objective(M, next()); };
   S.clue = (id, say) => { if (got.has(id)) return; got.add(id); S.searching = true; c.setCheckpoint(c.P.pos.x, c.P.pos.z, c.P.pos.y); const end = got.size === 3; story.toast(`Pista ${got.size} de 3`, N[id], 3); story.say([...say, ...(end ? [line(0, 'Habitación 304. La ventana encendida.'), KELLY('La escalera del ala oeste. Con cuidado.')] : [])]); if (end) { S.open('S'); story.objective(M, 'Sube a la habitación 304'); } else story.objective(M, next()); };
   // part one: dark. The mains die, the sign dies, and they drop onto the two loggias
-  S.ambush = () => { if (S.power === 0) return; c.noxPlay('hotel/power_cut', { vol: 1 }); S.power = 0; S.sign?.off(); dark(); c.shake?.(0.5); c.setCheckpoint(-33, -50, F2);
+  S.blackout = () => { if (S.power === 0) return; c.noxPlay('hotel/power_cut', { vol: 1 }); S.power = 0; S.sign?.off(); dark(); };
+  S.ambush = () => { if (S.ambushed) return; S.ambushed = true; S.blackout(); c.shake?.(0.5); c.setCheckpoint(-33, -50, F2);
     story.say([line(1, '¿Quién apagó la luz?'), KELLY('¡Salgan de ahí! ¡La luz era el cebo!')]); story.objective(M, 'Sal al balcón y baja al patio');
     c.later(1.5, () => c.encounter('H balcones', [[['gunner', -28.5, -62, F1, { drop: 0 }], ['brawler', -28.5, -56, F1, { drop: 0 }], ['gunner', 28.5, -54, F1, { drop: 0 }], ['gunner', 28.5, -90, F1, { drop: 0 }], ['peon', -12, -52, F0, {}], ['peon', -4, -58, F0, {}]], [['peon', -28.5, -74, F1, { drop: 0 }], ['duelist', -28.5, -80, F1, { drop: 0 }], ['gunner', 28.5, -66, F1, { drop: 0 }], ['brawler', -10, -60, F0, {}]]], court)); };
   // the bulbs themselves: the lit meshes of the lobby and the west wing go out with their lamps (the kitchen side keeps its battery lamps)

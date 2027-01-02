@@ -6,7 +6,7 @@ const at = pathToFileURL(T).href, read = (f) => readFileSync(new URL('../' + f, 
 const copy = join(tmpdir(), 'paintfx-check.mjs'); writeFileSync(copy, src.replace("from 'three'", `from '${at}'`));
 const { makePaintFx } = await import(pathToFileURL(copy).href);
 const THREE = await import(at), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(); cam.position.set(0, 2, 5);
-const fx = makePaintFx({ scene, paper: null }), geo = scene.children[0].geometry, P = new THREE.Vector3(3, 1, -2), v = new THREE.Vector3();
+const fx = makePaintFx({ scene, paper: null, paint: { uLampN: { value: 1 }, uLampP: { value: [new THREE.Vector4(0, 0, 0, 9)] }, uLampC: { value: [new THREE.Color(1, 1, 1)] }, uLampW: { value: [new THREE.Vector4(1, 4, 2, -1)] } } }), geo = scene.children[0].geometry, P = new THREE.Vector3(3, 1, -2), v = new THREE.Vector3();
 const run = (dt) => { fx.tick(dt, cam); fx.flush(); }, solids = () => Object.values(fx.solids).reduce((n, s) => n + s.m.count, 0);
 for (const kind of fx.kinds) {
   const of = new THREE.Object3D(); of.position.copy(P); scene.add(of); of.updateMatrixWorld();
@@ -18,7 +18,7 @@ for (const kind of fx.kinds) {
     for (const s of Object.values(fx.solids)) for (let j = 0; j < s.m.count; j++) { v.fromArray(s.m.instanceMatrix.array, j * 16 + 12); assert(v.distanceTo(P) < far, `${kind}: a solid strays to ${v.toArray()}`); }
   }
   if (kind !== 'tuck') assert(shown > 0, kind + ' is made of solids'); // tuck: two brush marks at the hand, nothing else
-  if (!['lines', 'embers', 'puff', 'column', 'step', 'land', 'roll', 'rise', 'leap', 'tuck', 'curl', 'motes'].includes(kind)) assert(lit, kind + ' throws light');
+  if (!['lines', 'embers', 'puff', 'column', 'step', 'land', 'roll', 'rise', 'leap', 'tuck', 'curl', 'motes', 'flip', 'dive', 'claw'].includes(kind)) assert(lit, kind + ' throws light');
   run(0); assert.equal(fx.live, 1, kind + ' waits while paused'); run(1); assert.equal(fx.live, 0); assert.equal(geo.drawRange.count + solids(), 0, kind + ' ends clean'); scene.remove(of);
 }
 { const f = fx.play('fire', P, { dur: Infinity }); run(50); assert(f.exists); f.stop(); run(0.1); assert(!f.exists && !fx.live, 'a loop stops when told'); }

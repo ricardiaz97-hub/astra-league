@@ -37,6 +37,12 @@ export function build(K) {
 export function flow(K) {
   const { c, S } = K, M = 'MISIÓN 2';
   c.later(1.2, () => { c.story.toast('Alcantarillas', 'Colector 7, bajo Olocuilta', 4); c.story.objective(M, 'Sigue el agua hasta la red de drenaje'); });
-  c.later(3.5, () => c.story.say([c.KELLY('Perdí la señal de la calle, pero los oigo. El colector baja hasta la planta de bombeo.'), c.line(0, 'Huele peor que el mercado.'), c.KELLY('Sigan el agua. Toda sale por el mismo túnel, y ese túnel es la salida.')]));
+const { P, stage, by, sq } = c;
+  c.later(1.6, () => c.cine([
+    { t: 4, mm: [30, 34], f: 5.6, cam: [[0, 0.72, 93]], look: [[0, 3, 112]], focus: [[0, 2.4, 109]], on: () => { stage(P, 0, WALK, 108.9, 0); stage(sq(1), -1.15, WALK, 109.6, -0.1); stage(sq(2), 0.62, WALK, 108.2, 0.15); } },
+    { t: 4, mm: [50], f: 2.8, cam: [[-0.2, WALK + 1.5, 105.9], [-0.15, WALK + 1.5, 106.3]], look: [[-0.1, WALK + 1.42, 109]], say: [c.KELLY('Perdí la señal de la calle, pero los oigo. El colector baja hasta la planta de bombeo.')] },
+    { t: 2, mm: [75], f: 1.8, cam: [by(P, 1.6, -0.35, -0.02)], look: [by(P, 0, 0, -0.03)], on: () => stage(sq(2), 2.4, WALK, 109.4, 0.15), say: [c.line(0, 'Huele peor que el mercado.')] },
+    { t: 4, mm: [24], f: 4, cam: [[0, 0.7, 92], [0, 0.66, 79]], look: [[0, 2, 60]], focus: [[0, 2, 66]], say: [c.KELLY('Sigan el agua. Toda sale por el mismo túnel, y ese túnel es la salida.')] },
+  ], 0));
   c.zone(-10, 64, 10, 74, () => c.setCheckpoint(0, 71, 0));
 }

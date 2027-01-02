@@ -51,11 +51,15 @@ export function build(K) {
   K.S.marks['A plaza'] = [-14, 148, Y]; K.S.marks['A mirador'] = [10.5, 124, Y + 0.15];
 }
 export function flow(K) {
-  const { c, S } = K, { story, line, KELLY } = c, M = 'MISIÓN 3';
+  const { c, S } = K, { story, line, KELLY, P, stage, by, sq } = c, M = 'MISIÓN 3';
   story.objective(M, 'Sube hasta el Hotel Aurora');
-  c.later(1.2, () => c.cine([
-    { t: 5, cam: [[2.4, 3.4, 201], [1.6, 3.1, 203]], look: [[0, 3, 212], [0, 3, 210]], fov: [44, 40], say: [line(0, 'Aire. Aire de verdad.'), line(1, 'Huele a humo.')] },
-    { t: 6, cam: [[-6, 3.2, 166], [-4, 3.6, 160]], look: [[2, 20, 40], [0, 30, -42]], fov: [46, 26], say: [KELLY('Escuadrón, los veo en la calle. El Hotel Aurora está arriba, al final de la cuesta.'), KELLY('Lleva años cerrado. Y hay una ventana encendida.')] },
-  ], 0).then(() => c.story.toast('Misión 3', 'Hotel Aurora', 4)));
+  c.later(1.2, () => { const con = sq(1) || P; c.cine([
+    { t: 4, mm: [35], f: 4, cam: [[0.3, ST + 1.9, 212.4], [0.3, ST + 1.7, 207.9]], look: [[0, ST + 2.9, 190], [0, ST + 2.7, 190]], say: [line(0, 'Aire. Aire de verdad.')],
+      on: () => { stage(P, -1.2, ST, 205.6, 0); stage(sq(1), 1.5, ST, 205.2, 0); stage(sq(2), 0.3, ST, 204.6, 0); } },
+    { t: 2, mm: [75], f: 1.8, cam: [by(con, 0.75, 1.3, 0.02), by(con, 0.72, 1.2, 0.02)], look: [by(con, 0.16, 0, 0)], say: [line(1, 'Huele a humo.')],
+      on: () => { let n = 0; c.tasks.push(() => { if (n++ % 3 === 0) c.px(con.pos.clone().add(c.V(Math.random() * 3 - 0.6, 2.6, Math.random() * 3 - 1.8)), { v: c.V(-0.15, -0.35, 0.1), g: 0, s: 0.025, s1: 0.02, c: 0xc8ccd8, a: 0.7, l: 3, add: 0 }); return n < 260 && c.CINE.on; }); } },
+    { t: 4, mm: [30], f: 8, cam: [[-4, 12, 112]], look: [[-3, 23, -20]], focus: [[0, 30, -42]], say: [KELLY('Escuadrón, los veo en la calle. El Hotel Aurora está arriba, al final de la cuesta.')] },
+    { t: 7, mm: [50, 190], f: 4, cam: [[0, 24, 125]], look: [[-16, 30, -42], [-34.2, 36.6, -42]], focus: [[-35.3, 37.5, -42]], say: [KELLY('Lleva años cerrado. Y hay una ventana encendida.')] },
+  ], 0).then(() => c.story.toast('Misión 3', 'Hotel Aurora', 4)); });
   c.zone(-34, 104, 13, 158, () => { c.setCheckpoint(0, 150, ST); story.say([line(1, 'Mira el centro. Está ardiendo entero.'), line(0, 'No se paren. Lo apagamos allá arriba.')]); });
 }
