@@ -109,6 +109,28 @@ void main(){ vec3 N=normalize(vN),V=normalize(vV); float ndv=abs(dot(N,V));
  vec3 lit=mix(mix(vB,vA,smoothstep(.1,.5,form)),mix(vA,vC,.45),smoothstep(.5,1.,form))*L;
  gl_FragColor=vec4(mix(lit,fire,vK.y),1.); /* 1.0: the sewer's reflections read it */
 }`;
+// smoke: see-through solids. What a puff looks like is the light it stands in: moon or sun only under open sky (iL.y), lamps from the front and through it, and the flash of a shot from inside.
+// iK: how much is gone 0..1, fire inside 0..1, seed, brightness. iL: lumps, open sky 0..1, age
+const SMOKE_V = `
+uniform vec4 uLampP[12]; uniform vec3 uLampC[12], uKeyCol, uKeyDirV; uniform int uLampN; uniform float uAmb;
+attribute vec3 cA, cB, cC; attribute vec4 iK, iL; varying vec3 vQ, vN, vV, vL, vT, vA, vB; varying vec4 vK;
+void main(){ vec3 p=position; float sd=iK.z, a=iL.z; vK=iK; vA=cA; vB=cB; vQ=p;
+ float w=sin(p.x*3.1+sd+a)*sin(p.y*2.7+sd*1.7-a*1.3)*sin(p.z*3.3-sd)+.6*sin(p.x*5.9-sd)*sin(p.y*5.3+sd-a*2.)*sin(p.z*6.1+sd*2.);
+ p*=1.+iL.x*w; mat3 m=mat3(instanceMatrix); vec3 n=position/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])); vN=normalize(mat3(viewMatrix)*(m*n));
+ vec4 mv=viewMatrix*(instanceMatrix*vec4(p,1.)); vV=-mv.xyz; gl_Position=projectionMatrix*mv; vec3 E=normalize(mv.xyz), up3=mat3(viewMatrix)*vec3(0.,1.,0.);
+ float k0=max(dot(E,uKeyDirV),0.); vL=vec3(uAmb)*(.5+.3*dot(vN,up3))+uKeyCol*iL.y*.8*max(.25+.75*dot(vN,uKeyDirV),0.); vT=uKeyCol*iL.y*k0*k0*k0*.7;
+ for(int i=0;i<12;i++){ if(i>=uLampN)break; vec3 d=uLampP[i].xyz-mv.xyz; float l=max(length(d),.001),k=max(1.-l/uLampP[i].w,0.),t=max(dot(E,d/l),0.); k*=k; vL+=uLampC[i]*k*(.3+.7*max(dot(vN,d/l),0.)); vT+=uLampC[i]*k*t*t*t*.9; }
+}`;
+const SMOKE_F = `
+uniform sampler2D paper; varying vec3 vQ,vN,vV,vL,vT,vA,vB; varying vec4 vK;
+void main(){ vec3 N=normalize(vN); float l=length(vV), thick=max(dot(N,vV/l),0.);
+ vec4 tile=texture2D(paper,vQ.xy*vec2(.16,.1)+vQ.z*vec2(.07,.12)+vK.z*vec2(.37,.21)); float brk=(tile.r-.5)*.62+(tile.b-.5)*.46, rag=smoothstep(.1,.66,thick+brk*1.1-vK.x*.3);
+ float a=rag*(1.-vK.x)*(.82+brk*.9)*smoothstep(.12,.7,l); if(a<.01) discard;
+ float day=dot(vL,vec3(.33)), form=clamp(.3+N.y*.28+brk*1.1+min(day,1.)*.3,0.,1.); vec3 L=vL/(1.+.4*day);
+ vec3 c=mix(vB,vA,smoothstep(.18,.62,form))*L*vK.w+vT*mix(vA,vec3(1.),.35)*(1.15-thick*.75)/(1.+.4*dot(vT,vec3(.33)));
+ c+=vec3(2.,.5,.08)*vK.y*smoothstep(.25,.8,thick+brk);
+ gl_FragColor=vec4(c,min(a,.9));
+}`;
 function weld(g) { // one vertex per corner: the shapes only need positions, and it is six times less work
   const p = g.attributes.position, at = new Map(), pos = [], idx = [];
   for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], k = v.map((x) => x.toFixed(4)).join(); if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(...v); } idx.push(at.get(k)); }
@@ -138,7 +160,7 @@ export function paintPalette(col) {
 
 // paper: the painted characters' brush texture (gouache.js); low: true on the phone / low setting, fewer strokes
 // paint: the game's shared lighting uniforms (lamps, key); amb(): how bright the level is without them
-export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = () => false }) {
+export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = () => false, sky = () => 1 }) {
   const MOST = 16000, geo = new T.BufferGeometry();
   const channel = (name, n) => { const a = new T.BufferAttribute(new Float32Array(MOST * n), n).setUsage(T.DynamicDrawUsage); geo.setAttribute(name, a); return a; };
   const xyz = channel('position', 3), uv = channel('uv', 2), ink = channel('ink', 4), mark = channel('mark', 2);
@@ -156,6 +178,12 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
     m.count = 0; m.visible = false; m.frustumCulled = false; m.boundingSphere = new T.Sphere(new T.Vector3(), 0); scene.add(m); SOLID[name] = { m, most, att, n: 0 };
   }
 
+  { // at most this many puffs at once, far ones first so they lie over each other rightly. The picture's alpha is left alone: the sewer's reflections read it
+    const most = 240, g = weld(new T.IcosahedronGeometry(1, 2)), m = new T.InstancedMesh(g, new T.ShaderMaterial({ uniforms: { paper: { value: paper }, uLampP, uLampC, uLampN, uKeyCol, uKeyDirV, uAmb }, vertexShader: SMOKE_V, fragmentShader: SMOKE_F, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }), most);
+    const att = [m.instanceMatrix]; for (const [k, n] of [['cA', 3], ['cB', 3], ['cC', 3], ['iK', 4], ['iL', 4]]) { const a = new T.InstancedBufferAttribute(new Float32Array(most * n), n); g.setAttribute(k, a); att.push(a); }
+    for (const a of att) a.setUsage(T.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 5; m.boundingSphere = new T.Sphere(new T.Vector3(), 0); scene.add(m); SOLID.smoke = { m, most, att, n: 0, d: new Float32Array(most), keep: att.map((a) => new Float32Array(a.array.length)) };
+  }
+  const eye = new T.Vector3();
   const live = [], pals = new Map();
   let j = 0, n = 0, F = null; // F: the effect being drawn. Its shapes are in its own space: origin, turn and size are applied in pair()
   const right = new V(), up = new V(), ahead = new V(), axis = new V(), point = new V(), edge = new V(), center = new V(), out = new V(), q = new T.Quaternion(), O = new V(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), M4 = new T.Matrix4(), size = new V(), spot = new V(), a1 = new V(), a2 = new V(), dirV = new V(), Yup = new V(0, 1, 0), Zup = new V(0, 0, 1), FLAT = new T.Quaternion().setFromAxisAngle(new V(1, 0, 0), -PI / 2);
@@ -170,13 +198,15 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
   function put(name, x, y, z, Q, sx, sy, sz, c, k, e, g, id, l0 = 0, l1 = 0, l2 = 0, l3 = 0) {
     const S = SOLID[name], i = S.n; if (i >= S.most || e >= 1 || sx <= 0.0005) return; S.n++;
     out.set(x, y, z); size.set(sx, max(sy, 0.0005), max(sz, 0.0005)); M4.compose(out, Q, size).toArray(S.m.instanceMatrix.array, i * 16);
-    const [, A, B, C, K, L] = S.att; A.setXYZ(i, c.hue.r, c.hue.g, c.hue.b); B.setXYZ(i, c.shade.r, c.shade.g, c.shade.b); C.setXYZ(i, c.hot.r, c.hot.g, c.hot.b); K.setXYZW(i, max(0, e), g, id % 97, k); L.setXYZW(i, l0, l1, l2, l3);
+    const [, A, B, C, K, L] = S.att; A.setXYZ(i, c.hue.r, c.hue.g, c.hue.b); B.setXYZ(i, c.shade.r, c.shade.g, c.shade.b); C.setXYZ(i, c.hot.r, c.hot.g, c.hot.b); K.setXYZW(i, max(0, e), g, id % 97, k); L.setXYZW(i, l0, l1, l2, l3); if (S.d) S.d[i] = out.distanceToSquared(eye);
   }
   // the same in the effect's own space
   function solid(name, p, Q, sx, sy, sz, c, k, e, g, id, l0, l1, l2, l3) {
     spot.copy(p).multiplyScalar(F.s).applyQuaternion(F.q).add(F.pos); Q2.copy(F.q); if (Q) Q2.multiply(Q);
     put(name, spot.x, spot.y, spot.z, Q2, sx * F.s, sy * F.s, sz * F.s, c, k, e, g, id, l0, l1, l2, l3);
   }
+  // one puff of an effect: a is how thick it is, 0..1
+  const smoke = (p, z, c, a, id, o = {}) => { F.sky ??= sky(F.pos.x, F.pos.z); solid('smoke', p, null, z, z * (o.flat ?? 0.86), z, c, o.k ?? 1, 1 - a, o.fire || 0, id, 0.24, F.sky, F.t * 1.6); };
   const along = (d) => Q1.setFromUnitVectors(Yup, dirV.copy(d).normalize()); // +Y of a shape along d
   const facing = (d) => Q1.setFromUnitVectors(Zup, dirV.copy(d).normalize()); // a band's axis along d
   // light spill: the strongest few near the camera are handed to the level's lamps every frame
@@ -210,7 +240,9 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
     for (let i = 0; i < n; i++) {
       const h = hash(i + F.id), d = ball(i); d.y = d.y * (o.flat ?? 1) + (o.up || 0) * x * (0.5 + h); d.multiplyScalar((o.r0 ?? 0.15) + (o.r1 ?? 0.62) * x * (0.6 + 0.6 * h));
       const z = (o.z0 ?? 0.2) + (o.z1 ?? 0.3) * x * (0.6 + 0.7 * h);
-      solid('blob', d, null, z, z * 0.92, z, c, o.k ?? 1.7, clamp((t - (o.hold ?? 0.3) - 0.2 * h) / (0.8 - (o.hold ?? 0.3))) + (o.thin || 0), o.glow ? clamp(o.glow - t * 2.2 - h * 0.3) : 0, i * 7 + F.id, o.glow ? 0.26 : 0.42);
+      const gone = clamp((t - (o.hold ?? 0.3) - 0.2 * h) / (0.8 - (o.hold ?? 0.3))), hot = o.glow ? clamp(o.glow - t * 2.2 - h * 0.3) : 0;
+      if (hot > 0.25) solid('blob', d, null, z, z * 0.92, z, c, o.k ?? 1.7, max(gone, 0.5 - hot), hot, i * 7 + F.id, 0.26); // paint while it burns, smoke once it does not
+      if (hot < 0.7) smoke(d, z * 1.25, o.glow ? SOOT : c, 0.62 * (1 - hot) * (1 - gone) ** 0.8 * (1 - (o.thin || 0)), i * 7 + F.id, { fire: hot * 0.5 });
     }
   }
   function chips(n, t, c, far, long, o = {}) { // slivers thrown out, turning to follow their fall
@@ -220,6 +252,7 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
       const w = long * (0.07 + 0.08 * hash(i)) * (1 - t); solid('spark', p, along(d), w, long * (0.5 + h) * (1 - t * 0.8), w, i % 3 ? c : F.pal, 2, 0, 1, i);
     }
   }
+  const sweep = (p, d, l, w, col, a, id) => stroke(center.copy(p).addScaledVector(d, l * 0.5), d, l, w, 0, col, a, id); // from p outwards: broad at p, pointed at the far end
   const star = (r, k = 2.4, p = O) => solid('blob', p, null, r, r, r, F.pal, k, 0, 1, F.id + floor(F.t * 24), 0, 1);
   const ring = (p, Q, r, w, h, k, e, g, id, span = TAU, taper = 0) => solid('band', p, Q, r, r, r, F.pal, k, e, g, id, span, w, h, taper);
   const spin = new T.Quaternion(), tilt = (x, y, z) => spin.setFromEuler(eul.set(x, y, z)), eul = new T.Euler();
@@ -256,7 +289,7 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
     puff(t, c, f) { lobes(N(14), ease(t), t, c, { flat: 0.55, up: 0.25, r1: 0.75, z0: 0.1, z1: 0.27, hold: 0.05, thin: 0.2 }); },
     wave(t, c, f) { // a ring of force running out along the ground, dust rolling at its edge
       const x = ease(t), r = 0.12 + 0.9 * x; lamp(1.7, 1.6 * (1 - t) ** 2, c.hue, at(0, 0.2, 0)); ring(at(0, 0.03, 0), FLAT, r, 0.2 * (1 - t * 0.6), 0.14 * (1 - t), 1.4, t * 1.05, 1, f.id);
-      for (let i = 0; i < N(11); i++) { const b = i * TAU / N(11) + f.seed, h = hash(i + f.id), z = (0.05 + 0.08 * h) * (0.6 + x) * min(1, 1.6 / f.s); solid('blob', at(cos(b) * r * (0.92 + 0.1 * h), z * 0.5, sin(b) * r * (0.92 + 0.1 * h)), null, z, z * 0.85, z, DUST, 1, t * 0.95 + 0.2, 0, i, 0.42); }
+      for (let i = 0; i < N(11); i++) { const b = i * TAU / N(11) + f.seed, h = hash(i + f.id), z = (0.05 + 0.08 * h) * (0.6 + x) * min(1, 1.6 / f.s); smoke(at(cos(b) * r * (0.92 + 0.1 * h), z * 0.6, sin(b) * r * (0.92 + 0.1 * h)), z * 1.5, DUST, 0.55 * (1 - t), i); }
     },
     circle(t, c, f) { // a zone on the ground for as long as it lasts
       const a = f.t, k = env(t, 0.2 / max(f.dur, 0.21), 0.15), e = 1 - k; lamp(1.5, 0.55 * k, c.hue, at(0, 0.25, 0));
@@ -310,7 +343,7 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
     crosses(t, c, f) { // crosses breaking out of the ground, on the ground
       const k = clamp((1 - t) * 3); lamp(2, 3 * k, c.hue, at(0, 0.3, 0));
       for (let i = 0; i < 9; i++) { const u = ease(clamp((t - 0.05 * hash(i)) * 5)), b = i * 2.4 + f.seed, r = i ? 0.35 + 0.6 * hash(i + 2) : 0, z = i ? 0.13 + 0.1 * hash(i) : 0.3; solid('cross', at(cos(b) * r, z * (2 * u - 1), sin(b) * r), tilt(sin(b) * 0.25, b, cos(b) * 0.2), z, z, z, c, 1.4, clamp(t * 2.2 - 1.2), 0.75, i); }
-      for (let i = 0; i < N(14); i++) { const b = i * 2.4, z = (0.05 + 0.08 * hash(i)) * min(1, 1.6 / f.s); solid('blob', at(cos(b) * 0.8 * ease(t), z, sin(b) * 0.8 * ease(t)), null, z, z, z, DUST, 1, t + 0.05, 0, i, 0.25); }
+      for (let i = 0; i < N(14); i++) { const b = i * 2.4, z = (0.05 + 0.08 * hash(i)) * min(1, 1.6 / f.s); smoke(at(cos(b) * 0.8 * ease(t), z, sin(b) * 0.8 * ease(t)), z * 1.4, DUST, 0.5 * (1 - t), i); }
     },
     crest(t, c, f) { // steel stopped by steel: a hard burst and a shield of plates
       const x = ease(t), k = clamp((1 - t) * 3); lamp(3.4, 3.2 * (1 - t) ** 2); star(0.45 * clamp(1 - t * 2.8), 2.8); chips(N(8), t, c, 1.7, 0.42, { g: 0.9 });
@@ -320,6 +353,38 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
       const x = ease(t), r = 0.12 + 0.91 * x, k = clamp(1.43 - t * 1.55); lamp(2.6, 1.3 * (1 - t)); ring(O, FLAT, r, 0.2 * (1 - t), 0.12 * (1 - t), 1.5, t, 1, f.id);
       for (let i = 0; i < N(6); i++) { const b = i * 2.4, q0 = r * (0.48 + 0.6 * hash(i + 13)), h = 0.3 + 0.8 * hash(i); a2.set(cos(b) * 0.29, 1, sin(b) * 0.29); solid('spark', at(q0 * cos(b), 0.9 * x * h, q0 * sin(b)), along(a2), 0.025 * k, 0.42 * h * k, 0.025 * k, c, 1.8, 0, 1, i); }
       lobes(N(4), x, t, DUST, { flat: 0.2, r1: 0.7, z0: 0.08, z1: 0.18, hold: 0.05, thin: 0.15 });
+    },
+    // ---- the body moving, after the user's sheets: cyan brush marks torn off the heel, violet dust. For step, rush, roll, leap and land +Y is the way he goes and +Z is up
+    step(t, c, f) { // a small fan off the heel; longer and lower the faster he goes (f.k 0..1)
+      const k = f.k, e = clamp((1 - t) * 1.6), n = k > 0.4 ? 4 : 3; for (let i = 0; i < n; i++) { const h = hash(i + f.id), a = 0.06 + i * (0.2 - 0.08 * k) + 0.1 * h, l = (i ? 0.6 + 0.5 * h : 1) * (0.26 + 0.85 * k) * (0.5 + 0.5 * ease(t)); sweep(at((h - 0.5) * 0.08, -0.12 * t, 0.03), a2.set((h - 0.5) * 0.35, -cos(a), sin(a)), l, (0.05 + 0.05 * k) * e, WHITE.hue, 0.6 * e, i + f.id); }
+      if (k > 0.5) for (let i = 0; i < 2; i++) { const h = hash(i + f.id + 4); smoke(at((h - 0.5) * 0.3, -0.1 - 0.4 * ease(t) * (i + 1), 0.07 + 0.1 * t), 0.06 + 0.14 * ease(t) * (0.6 + h), c, 0.3 * k * (1 - t), i + f.id); }
+    },
+    rush(t, c, f) { // a dash: broad marks streaming back off the body. It stays with him
+      const e = clamp((1 - t) * 1.7), x = ease(t); lamp(2.4, 0.6 * (1 - t) ** 2, c.hue, at(0, 0, 0.9)); for (let i = 0; i < 5; i++) { const h = hash(i + f.id), z = [0.95, 1.35, 0.5, 0.75, 0.2][i], l = [2, 1.3, 1.3, 1.5, 1.1][i] * (0.45 + 0.55 * x), w = [0.3, 0.16, 0.12, 0.2, 0.14][i] * e, a = [0.05, -0.16, 0.14, 0.02, 0.2][i]; a2.set((h - 0.5) * 0.25, -cos(a), -sin(a)); const p = at((h - 0.5) * 0.5, -0.3 - 0.35 * x, z); sweep(p, a2, l, w, i % 2 ? WHITE.hue : c.pale, 0.62 * e, i + f.id); if (i % 3 === 0) stroke(center.copy(p).addScaledVector(a2, l * 0.95), a2, l * 0.45, w * 1.3, 1, c.pale, 0.5 * e, i); }
+      for (let i = 0; i < N(4); i++) { const h = hash(i + f.id + 2); smoke(at((h - 0.5) * 0.5, -0.4 - 0.3 * i - 0.4 * x, 0.15 + 0.5 * h), 0.1 + 0.2 * x * (0.5 + h), MIST, 0.4 * (1 - t), i); }
+    },
+    roll(t, c, f) { // a broken hoop of paint turning round him, comb marks across it, dust under it
+      const e = clamp((1 - t) * 2) * clamp(t * 8), a = -t * 3.4; for (let i = 0; i < 4; i++) { const b = a + i * 1.6, h = hash(i + f.id); arc(at(0, 0, 0.78), 0.92, b, 0.75 + 0.5 * h, (0.07 + 0.11 * h) * e, PI / 2, PI / 2, 0, i % 2 ? WHITE.hue : c.pale, 0.65 * e, i, 0.9); }
+      for (let i = 0; i < 2; i++) { const b = a + 1.3 + i * 3; stroke(center.set(0, cos(b) * 1, 0.78 + sin(b) * 1), a2.set(0, cos(b), sin(b)), 0.26, 0.2, 2, WHITE.hue, 0.5 * e, i); }
+      for (let i = 0; i < N(5); i++) { const h = hash(i + f.id + 2); smoke(at((h - 0.5) * 0.7, -0.2 - 0.2 * i, 0.1 + 0.1 * h), 0.1 + 0.2 * ease(t) * (0.5 + h), MIST, 0.5 * (1 - t), i, { flat: 0.6 }); }
+    },
+    rise(t, c, f) { // getting up: thin curved marks round the body and two small clouds by the hands
+      const e = clamp((1 - t) * 2) * clamp(t * 8); for (let i = 0; i < 3; i++) arc(at(0, 0, 0.6), 0.75 + 0.05 * i, 1.2 + i * 1.5 - t, 0.9, 0.05 * e, PI / 2, PI / 2, 0, WHITE.hue, 0.5 * e, i, 0.9); for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, z = (0.08 + 0.1 * ease(t)) * (i > 1 ? 0.6 : 1); smoke(at(0.15 * s, s * (0.5 + 0.25 * ease(t)) + 0.08 * i, z), z, c, 0.5 * (1 - t), i); }
+    },
+    leap(t, c, f) { // pushing off: a low burst of dust, marks following him up
+      const x = ease(t), e = clamp((1 - t) * 1.6); for (let i = 0; i < N(7); i++) { const h = hash(i + f.id), b = i * 2.4, r = 0.12 + 0.55 * x * h; smoke(at(cos(b) * r, sin(b) * r, 0.08 + 0.1 * x * h), 0.09 + 0.16 * x * (0.5 + h), MIST, 0.55 * (1 - t), i, { flat: 0.75 }); }
+      for (let i = 0; i < 6; i++) { const h = hash(i + f.id + 5), b = i * 1.05 + f.seed; sweep(at(cos(b) * 0.3, sin(b) * 0.3, 0.1 + (i < 3 ? 0.9 : 0.25) * x), a2.set(cos(b) * 0.4, sin(b) * 0.4, 1).normalize(), (i < 3 ? 0.55 : 0.28) * (0.6 + 0.6 * h), 0.06 * e, i % 3 ? WHITE.hue : c.pale, 0.6 * e, i); }
+    },
+    land(t, c, f) { // weight coming down (f.k how hard 0..1): see-through dust rolled out low, thin curved marks on the floor inside it
+      const x = ease(t), e = 1 - t, k = f.k, n = N(8 + Math.round(8 * k)); for (let i = 0; i < n; i++) { const h = hash(i + f.id), b = i * TAU / n + f.seed, z = (0.12 + (0.2 + 0.14 * k) * x) * (0.6 + 0.7 * h), r = 0.2 + (0.65 + 0.25 * k) * x * (0.7 + 0.5 * h); smoke(at(cos(b) * r, sin(b) * r, z * (0.55 + 0.7 * k * x * h)), z, c, (0.5 + 0.2 * k) * e ** 0.8, i, { flat: 0.75 }); }
+      for (let i = 0; i < 3 + Math.round(2 * k); i++) { const h = hash(i + f.id + 7); arc(at(0, 0, 0.03), (0.35 + 0.7 * x) * (0.8 + 0.35 * h), f.seed + i * 1.7, 0.4 + 0.5 * h, (0.03 + 0.05 * k) * clamp(e * 1.6), 0, 0, 0, WHITE.hue, 0.45 * clamp(e * 1.6), i, 0.6); }
+    },
+    tuck(t, c, f) { // a magazine going home: two short marks, facing the camera
+      const e = clamp((1 - t) * 2) * clamp(t * 6); for (let i = 0; i < 2; i++) arc(O, 0.13, -0.5 - i * 1.25 - t * 0.7, 0.8, 0.035 * e, 0, 0, 0, WHITE.hue, 0.7 * e, i);
+    },
+    curl(t, c, f) { // the barrel's last smoke: one ribbon that winds forward and up, lit like all smoke. +Y is the barrel, +Z up
+      const n = low() ? 12 : 20, e = clamp(t * 7) * clamp((1 - t) * 1.7), grow = ease(clamp(t * 1.5)), way = (u, v) => v.set(0.1 * sin(u * 5 + f.t * 1.2 + f.seed) * u, 0.05 + 0.75 * u * grow, (0.62 * u + 0.15 * sin(u * 7.5 - f.t * 2.2) * Math.sqrt(u)) * grow);
+      for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, z = (0.018 + 0.085 * sin(min(1, u * 1.15) * PI * 0.62) * (0.8 + 0.3 * sin(u * 9 - f.t * 2))) * (0.7 + 0.5 * t); way(u + 0.03, a2); way(u, a1); a2.sub(a1); F.sky ??= sky(F.pos.x, F.pos.z); solid('smoke', a1, along(a2), z * 0.75, z * 1.9, z * 0.75, MIST, 1.15, 1 - 0.62 * e * (1 - 0.45 * u), 0, i, 0.14, F.sky, f.t); }
     },
     lines(t, c, f) { // speed: long marks streaming back off the body, along -Y
       const k = env(t, 0.15, 0.6); for (let i = 0; i < N(9); i++) { const h = hash(i + f.id), b = i * 2.4, r = 0.25 + 0.45 * hash(i + 7), l = (0.5 + 0.9 * h) * k, p = at(cos(b) * r, -0.3 - 0.9 * frac(h * 7 + t * 0.9), sin(b) * r); if (i % 3) solid('spark', p, null, 0.018, l * 0.5, 0.018, c, 1.5, 0, 0.9, i); else stroke(center.copy(p), Yup, l * 1.3, 0.07 + 0.08 * h, i % 2 ? 0 : 2, i % 2 ? c.hue : c.pale, 0.85 * k, i); }
@@ -366,12 +431,15 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
       for (let i = 0; i < 5; i++) { const u = frac(a * 0.6 + hash(i + 60)), b = i * 2.4 + a; solid('spark', at(cos(b) * 0.6 + u * 0.4, 0.6 + 2.8 * u, sin(b) * 0.5), null, 0.03, 0.1 * sin(u * PI), 0.03, c, 2.2, 0, 1, i); }
     },
     column(t, c, f) { // a tall column of smoke leaning with the wind, lit by the fire below it
-      const a = f.t; for (let i = 0; i < 11; i++) { const u = frac(a * 0.055 + i / 11), h = hash(i + f.id), b = i * 2.4, w = 0.75 + 2.1 * u; solid('blob', at(0.35 * cos(b) + 3.2 * u * u, 0.8 + 9 * u, 0.35 * sin(b)), null, w, w * 0.95, w, c, 1, clamp(u * 1.25 - 0.3) + 0.05, clamp(0.35 - u * 1.8), i * 11, 0.26 + 0.08 * h); }
+      const a = f.t; for (let i = 0; i < 11; i++) { const u = frac(a * 0.055 + i / 11), h = hash(i + f.id), b = i * 2.4, w = 0.75 + 2.1 * u; smoke(at(0.35 * cos(b) + 3.2 * u * u, 0.8 + 9 * u, 0.35 * sin(b)), w * (1.05 + 0.15 * h), c, 0.8 * clamp(u * 9) * (1 - clamp(u * 1.25 - 0.25)), i * 11, { fire: clamp(0.4 - u * 1.8) }); }
     },
+    motes(t, c, f) { for (let i = 0, m = Math.round(70 * f.k); i < m; i++) { const h = hash(i), d = 15, x = frac(h * 5 - f.pos.x / d + f.t * 0.012), y = frac(h * 9 - f.pos.y / 6 + f.t * (0.006 + 0.014 * hash(i + 4))), z = frac(h * 13 - f.pos.z / d + 0.008 * f.t), w = (0.006 + 0.008 * hash(i + 7)) * sin(x * PI) * sin(z * PI); put('spark', f.pos.x + (x - 0.5) * d, f.pos.y + (y - 0.5) * 6, f.pos.z + (z - 0.5) * d, along(a2.set(sin(f.t * 0.6 + i), 0.6, cos(f.t * 0.5 + i))), w, w * 1.7, w, c, 1.6, 0, 0, i); } }, // dust hanging in the air
     embers(t, c, f) { for (let i = 0; i < N(54); i++) { const h = hash(i), y = frac(h * 9 + f.t * (0.03 + 0.05 * hash(i + 4))), x = frac(h * 5 - f.pos.x / 26 + f.t * 0.03), z = frac(h * 13 - f.pos.z / 26 + 0.01 * f.t), w = (i % 4 ? 0.018 : 0.03) * sin(y * PI); put('spark', f.pos.x + (x - 0.5) * 26 + sin(f.t + i) * 0.4, f.pos.y + (y - 0.4) * 12, f.pos.z + (z - 0.5) * 26, along(a2.set(sin(f.t * 2 + i), 1, cos(f.t * 1.7 + i))), w, w * 2.6, w, i % 4 ? c : DUST, 2, 0, i % 4 ? 1 : 0, i); } },
   };
-  const UPRIGHT = new T.Quaternion(), DUST = paintPalette(0x9a9086), pal = (c) => (c.isPal ? c : pals.get(c) || pals.set(c, paintPalette(c)).get(c));
-  const inkOf = ([hot, hue, shade]) => ({ isPal: true, hue: new T.Color(hue), shade: new T.Color(shade), hot: new T.Color(hot), pale: new T.Color(hue).lerp(new T.Color(hot), 0.5) }); // a palette given as three colours
+  // the body's marks are white and see-through, or the hero's colour (user, 1 Jan: no cyan, no lozenges)
+  const UPRIGHT = new T.Quaternion(), DUST = paintPalette(0x9a9086), SOOT = paintPalette(0x4a4350),
+    WHITE = inkOf([0xffffff, 0xe9e6e0, 0x8f8a94]), MIST = inkOf([0xf4f1ee, 0xc2bdbd, 0x6d6878]), pal = (c) => (c.isPal ? c : pals.get(c) || pals.set(c, paintPalette(c)).get(c));
+  function inkOf([hot, hue, shade]) { return { isPal: true, hue: new T.Color(hue), shade: new T.Color(shade), hot: new T.Color(hot), pale: new T.Color(hue).lerp(new T.Color(hot), 0.5) }; } // a palette given as three colours
   let ids = 0;
   // kind: a name in DRAW; s: metres per unit; dur Infinity: until stop(); follow: a Vector3 to stay on (oy above it); dir: turns the shape's +Y (or +Z with face) along it; to: far end of zap and beam; of: object a comet follows
   function play(kind, pos, { s = 1, col = 0xffffff, dur = 0.5, turn = UPRIGHT, dir, face, ...o } = {}) {
@@ -381,7 +449,7 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
   // one particle of the game's own simulation, as a solid. ax: unit axis it is stretched along, or null
   function speck(name, x, y, z, ax, len, w, col, k, gone, glow, id, l0 = 0, l1 = 0, l2 = 0, l3 = 0) { if (ax) Q1.setFromUnitVectors(name === 'band' ? Zup : Yup, ax); else Q1.identity(); put(name, x, y, z, Q1, w, len, name === 'band' ? len : w, pal(col), k, gone, glow, id, l0, l1, l2, l3); }
   function tick(dt, camera) {
-    j = n = 0; lamps.length = 0; uAmb.value = amb(); uT.value += dt; for (const k in SOLID) SOLID[k].n = 0;
+    j = n = 0; lamps.length = 0; eye.copy(camera.position); uAmb.value = amb(); uT.value += dt; for (const k in SOLID) SOLID[k].n = 0;
     for (let i = flashes.length - 1; i >= 0; i--) { const l = flashes[i]; if (l.t >= l.dur) { flashes.splice(i, 1); continue; } lamps.push({ p: l.p, c: l.c, r: l.r, k: l.k * (1 - l.t / l.dur) }); l.t += dt; }
     for (let i = live.length - 1; i >= 0; i--) {
       F = live[i]; F.t += dt; if (F.t >= F.dur || F.dead) { F.exists = false; live.splice(i, 1); continue; }
@@ -391,7 +459,12 @@ export function makePaintFx({ scene, paper, paint = {}, amb = () => 0.5, low = (
     }
     if (n || geo.drawRange.count) { geo.setDrawRange(0, n); mesh.visible = n > 0; if (n) for (const a of [xyz, uv, ink, mark, idx]) { a.clearUpdateRanges(); a.addUpdateRange(0, a === idx ? n : j * a.itemSize); a.needsUpdate = true; } }
   }
-  function flush() { for (const k in SOLID) { const S = SOLID[k]; S.m.count = S.n; S.m.visible = S.n > 0; if (S.n) for (const a of S.att) { a.clearUpdateRanges(); a.addUpdateRange(0, S.n * a.itemSize); a.needsUpdate = true; } } } // after every speck is in
+  const order = [];
+  function sortSmoke(S) { // both lists swap places: reading from the old one, writing far to near into the one the graphics card gets
+    order.length = 0; for (let i = 0; i < S.n; i++) order.push(i); order.sort((a, b) => S.d[b] - S.d[a]);
+    S.att.forEach((a, k) => { const w = a.itemSize, old = S.keep[k]; old.set(a.array.subarray(0, S.n * w)); order.forEach((from, to) => { for (let e = 0; e < w; e++) a.array[to * w + e] = old[from * w + e]; }); });
+  }
+  function flush() { if (SOLID.smoke.n > 1) sortSmoke(SOLID.smoke); for (const k in SOLID) { const S = SOLID[k]; S.m.count = S.n; S.m.visible = S.n > 0; if (S.n) for (const a of S.att) { a.clearUpdateRanges(); a.addUpdateRange(0, S.n * a.itemSize); a.needsUpdate = true; } } } // after every speck is in
   // the lights that matter most from here, strongest first. shortcut: they pass through walls (no shadow row), give them one if a wall ever glows on its far side
   function spill(eye, most) { for (const l of lamps) { const d = l.p.distanceTo(eye); l.w = l.k * l.r / (4 + d) * (d > l.r + 12 ? 0.15 : 1); } /* a far roof on fire never takes the slot of a hit at arm's length */ return lamps.sort((a, b) => b.w - a.w).slice(0, most); }
   return { play, tick, flush, speck, light, spill, inkOf, kinds: Object.keys(DRAW), solids: SOLID, get live() { return live.length; } };

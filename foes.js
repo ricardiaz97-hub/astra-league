@@ -42,7 +42,7 @@ export function makeFoes(C) {
   function calm(e, dt) {
     const pt = C.pt(); if (e.wait) { e.duck = true; return [0, 0]; } const d = _a.copy(P.pos).sub(e.pos), dy = d.y; d.y = 0; const L = d.length() || 1, F = [-Math.sin(e.rot), -Math.cos(e.rot)], dot = (F[0] * d.x + F[1] * d.z) / L;
     if ((e.senT = (e.senT ?? Math.random() * 0.2) - dt) <= 0) { e.senT = 0.15; const R = (e.sniper ? TUNE.seeSniper : TUNE.see) * (P.crouch ? TUNE.crouch : 1); e.glimpse = C.seen() && !C.CINE.on && L < R && (dot > TUNE.cone || (L < 3.2 && !P.crouch)) && C.clearLine(V(e.pos.x, e.pos.y + 1.6, e.pos.z), V(P.pos.x, P.pos.y + (P.crouch ? 0.7 : 1.3), P.pos.z)); }
-    const s0 = e.sus || 0; e.sus = Math.max(0, Math.min(1, s0 + dt * (e.glimpse ? TUNE.fill.find(([m]) => L < m)[1] : -TUNE.forget))); if (e.glimpse) { e.lastSeen.copy(P.pos); }
+    const s0 = e.sus || 0; e.sus = Math.max(0, Math.min(1, s0 + dt * (e.glimpse ? (TUNE.fill.find(([m]) => L < m) ?? TUNE.fill.at(-1))[1] : -TUNE.forget))); if (e.glimpse) { e.lastSeen.copy(P.pos); }
     if (e.sus >= 1) { C.wake(e, 0.35); return [0, 0]; }
     const turn = (a, k) => { e.rot += Math.atan2(Math.sin(a - e.rot), Math.cos(a - e.rot)) * (1 - Math.exp(-k * dt)); };
     if (e.sus > 0.3) { if (s0 <= 0.3) C.sfx.foe(e, 'alert'); const x = e.lastSeen.x - e.pos.x, z = e.lastSeen.z - e.pos.z, l = Math.hypot(x, z); turn(Math.atan2(-x, -z), 5); e.hunt = pt + 2.5; return !e.post && !e.sniper && e.sus > 0.5 && l > 3 && Math.abs(dy) < 2 ? C.steer(e, x / l * 1.7, z / l * 1.7) : [0, 0]; }

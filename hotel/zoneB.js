@@ -62,7 +62,10 @@ export function build(K) {
   for (let s = 8; s < 318; s += 11) { const q = pt(near(s), -3.6 + R() * 7.2); c.decal('Dirty_Water_Puddle', q[0], q[1] + 0.1, q[2], 2 + R() * 2, 1.6 + R() * 2, R() * 6, true); }
   K.sign('HOTEL AURORA', 'a 400 m · piscina · vista al mar', pt(near(30), -5.35)[0], pt(near(30), -5.35)[1] + 2.5, pt(near(30), -5.35)[2], 'z-', 3.4, { bg: '#1d2b33', fg: '#d9b56a', ratio: 0.36 });
   // the last stretch: the forecourt, cypress pots, a broken-down taxi, the gate ahead
-  K.slab(-46, -44, 46, -24, F0 + 0.004, { mat: 'pave', col: 0xa8a097 }); park(322, -3, 0.0, 0xd8a52c, { tilt: 0.35 }); K.S.marks['B curva 1'] = [T[near(97)].x, T[near(97)].z, T[near(97)].y]; K.S.marks['B curva 2'] = [T[near(238)].x, T[near(238)].z, T[near(238)].y]; K.S.marks['B puerta'] = [4, -36, F0];
+  K.slab(-46, -44, 46, -24, F0 + 0.004, { mat: 'pave', col: 0xa8a097 }); // the guests' cars never left; cypresses in pots and a trail of luggage towards the gate
+  for (const [x, z, a, k, o] of [[-22, -34, 0, 0x6a3a3a, { tilt: 0.1 }], [-27.5, -33.4, 0, 0x8a8f96, { tilt: -0.14 }], [-33, -34.4, 0, 0x2a2320, { burnt: 1, tilt: 0.3 }], [20, -33.6, 0, 0x3f5a50, { tilt: 0.12 }], [25.5, -34.2, 0, 0xb8a070, { tilt: -0.08 }], [37, -31, H, 0x50656e, { tilt: 0.2 }]]) K.car(x, F0, z, a, k, o);
+  for (const x of [-42, -37, -16, -10.5, 14.5, 31, 42]) { G.at(x, F0, -40.4, 0); G.turn('piedra', 0, 0, [[0.5, 0], [0.62, 0.5], [0.7, 0.62], [0.6, 0.66], [0.6, 0.6], [0.02, 0.6]], 12, 0xb5aca0); G.turn('tierra', 0, 0, [[0.34, 0.6], [0.62, 1.3], [0.66, 2.1], [0.5, 3.4], [0.24, 4.6], [0.02, 5.4]], 9, 0x6f8a4a); sol(x - 0.6, F0, -41, x + 0.6, F0 + 5, -39.8, 'dirt'); }
+  for (const [x, z, a] of [[9, -33, 0.4], [9.9, -33.8, 1.7], [-3.4, -35.2, 0.9], [12, -30.6, 2.2], [-6.5, -31, 0.2]]) K.prop(x > 9.5 ? 'carton' : 'bag', x, F0, z, a, 1.25); K.post(-14, F0, -27, 'z-', { k: 2, r: 17 }); W0(); park(322, -3, 0.0, 0xd8a52c, { tilt: 0.35 }); K.S.marks['B curva 1'] = [T[near(97)].x, T[near(97)].z, T[near(97)].y]; K.S.marks['B curva 2'] = [T[near(238)].x, T[near(238)].z, T[near(238)].y]; K.S.marks['B puerta'] = [4, -36, F0];
   K.S.T = T; W0();
 }
 export function flow(K) {

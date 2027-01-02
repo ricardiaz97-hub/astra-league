@@ -213,6 +213,7 @@
   #menu::before{content:"";position:absolute;left:26px;bottom:24px;width:34px;height:74px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px);z-index:3;pointer-events:none}
   #menu::after{content:"";position:absolute;inset:0;background:var(--cross-k) right 20px top 22px/64px 64px no-repeat,var(--star) left calc(var(--fx) + 3vh) top 63vh/9vh 9vh no-repeat,repeating-linear-gradient(-55deg,var(--or) 0 12px,transparent 12px 24px) right calc(var(--fx) + 6vh) bottom 4vh/150px 30px no-repeat;pointer-events:none;z-index:3}
   body.menu-on #menu{display:block}
+  #banda{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:3;display:none}#menu.banda #banda{display:block}#menu.banda{background:none}#menu.banda::before,#menu.banda::after,#menu.banda>:not(#banda,#mpBoard){display:none} /* the Banda Gouache menu covers the older screens, which stay as the spare if it cannot load */
   body.menu-on #ui{visibility:hidden}
   /* cutscenes: letterbox bars, HUD hidden except the dialogue */
   body.cine #ui{z-index:5}
@@ -507,6 +508,7 @@
   <div id="strug"><b></b></div>
 </div>
 <div id="menu" data-s="title">
+  <iframe id="banda" src="menu/index.html#game" title="Menú de Sunburnt Arena" allow="fullscreen; gamepad"></iframe>
   <div class="a-burst"></div>
   <div id="mArt"></div>
   <section class="a-scr sb cover" data-s="title">
@@ -736,7 +738,7 @@ async function ldRun(key, title, sub, work, o) { // shown after 300 ms (fast loa
   if (T.paintOn) renderer.setRenderTarget(composer.renderTarget1); // the scene is drawn into the composer, and a shader compiled for the screen would be compiled again for it
   const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null);
   await Promise.race([ready, new Promise((r) => setTimeout(r, 30000))]); renderFrame(); // shaders and textures go to the GPU now, so the first visible frame is complete
-  LD.on = false; LDUI.hide(); if (LD.close) { LD.close = false; closeMenu(); }
+  LD.on = false; LDUI.hide(); if (LD.close) { LD.close = false; closeMenu(); } else if (menuOn && inPlay()) showMenu('title'); /* the browser did not give up the mouse: show the pause screen, so REANUDAR starts it */
 }
 
 // ---------- tuning: global (T) and per hero (HT) ----------
@@ -826,7 +828,7 @@ resetHT();
 // Jenny's construct models: her energy weapons in Lluvia de Armas and Arsenal
 const JENNY_ARMS = ['energy_riffle_jenny', 'energy_construct_sword_jenny', 'hand_cannon_jenny'];
 // graphics choices (GRÁFICOS in the menu), saved per device. The old Tab panel is gone (user, 30 Dec): what it had saved stays under its own key, unused, except the camera, view angle and mouse speed
-const GFX_DEF = { contrast: 1, cine: 1, glow: 0.6, glowPaint: 0.64, rgb: 3, plates: 0.8, key: 0.6, screen: 0.08, grain: 0.025, res: 100, auto: 1, sharp: 1, shadow: 2, aa: 1, haze: 1, fps: 0, run: 0, lurch: 1, tilt: 2, vfov: 1, shk: 2, bob: 1, ...Object.fromEntries(Object.entries(PAINT_DEF).map(([k, v]) => ['p_' + k, v])), ...Object.fromEntries(Object.entries(WATER_DEF).map(([k, v]) => ['w_' + k, v])) }; // p_: the paint shader's own settings, w_: the water's
+const GFX_DEF = { contrast: 1, cine: 1, glow: 0.6, glowPaint: 0.64, rgb: 3, plates: 0.8, key: 0.6, screen: 0.08, grain: 0.025, hi: 1.5, hiCut: 0.35, hiSize: 9, motes: 1, res: 100, auto: 1, sharp: 1, shadow: 2, aa: 1, haze: 1, fps: 0, run: 0, lurch: 1, tilt: 2, vfov: 1, shk: 2, bob: 1, ...Object.fromEntries(Object.entries(PAINT_DEF).map(([k, v]) => ['p_' + k, v])), ...Object.fromEntries(Object.entries(WATER_DEF).map(([k, v]) => ['w_' + k, v])) }; // p_: the paint shader's own settings, w_: the water's
 const GFX_PRE = { BAJA: { res: 70, auto: 1, sharp: 1, shadow: 0, aa: 0, glow: 0, haze: 0 }, MEDIA: { res: 85, auto: 1, sharp: 1, shadow: 1, aa: 1, glow: 0, haze: 1 }, ALTA: { res: 100, auto: 1, sharp: 1, shadow: 2, aa: 1, glow: 0.6, haze: 1 } };
 let GFX = { ...GFX_DEF };
 const OPT_T = { fp: [0, 1], fov: [60, 100], sens: [0.0005, 0.006] };
@@ -1244,14 +1246,23 @@ function paintTex(t) { // colour map in, painted copy out (cached: skins built f
   paintedTex.set(t, out.texture); return out.texture;
 }
 const gradePass = new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, 
-  uSharp: { value: 0 }, uPx: { value: new THREE.Vector2(1, 1) }, uSat: { value: 1 }, uCon: { value: 1 }, uCine: { value: 1 }, tHalo: { value: null }, uGlow: { value: 0 }, uGlowPaint: { value: 0 }, uPrintPx: { value: 1 }, uVig: { value: 0.9 }, uShadowG: { value: new THREE.Color() }, uHighG: { value: new THREE.Color(1, 0.97, 0.9) } },
+  uSharp: { value: 0 }, uPx: { value: new THREE.Vector2(1, 1) }, uSat: { value: 1 }, uCon: { value: 1 }, uCine: { value: 1 }, tHalo: { value: null }, uGlow: { value: 0 }, uGlowPaint: { value: 0 }, uPrintPx: { value: 1 }, uHi: { value: 0 }, uHiCut: { value: 0.35 }, uHiSize: { value: 9 }, uVig: { value: 0.9 }, uShadowG: { value: new THREE.Color() }, uHighG: { value: new THREE.Color(1, 0.97, 0.9) } },
   vertexShader: FSV, fragmentShader: HALO_GLSL + `
-uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uSharp, uSat, uCon, uVig, uCine; uniform vec3 uShadowG, uHighG; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uSharp, uSat, uCon, uVig, uCine, uHi, uHiCut, uHiSize; uniform vec3 uShadowG, uHighG; varying vec2 vUv;
 void main() {
   vec3 c = texture2D(tDiffuse, vUv).rgb;
   if (uSharp > 0.0) { // sharpen, held between the darkest and brightest neighbour so edges get no halo
     vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, uPx.y)).rgb, s = texture2D(tDiffuse, vUv - vec2(0.0, uPx.y)).rgb, e = texture2D(tDiffuse, vUv + vec2(uPx.x, 0.0)).rgb, w = texture2D(tDiffuse, vUv - vec2(uPx.x, 0.0)).rgb;
     c = clamp(c + (c * 4.0 - n - s - e - w) * uSharp, min(c, min(min(n, s), min(e, w))), max(c, max(max(n, s), max(e, w))));
+  }
+  if (uHi > 0.0) { // painted highlights (Gouache Studio, Jan 2027): strong white light is broken by groups of dots and short strokes, and leaves a few dabs just outside its edge
+    float sz = max(3.0, uHiSize * uPrintPx), mask = smoothstep(uHiCut, uHiCut + 0.16, min(c.r, min(c.g, c.b))); vec2 reach = uPx * sz * 1.5;
+    vec3 near = max(max(texture2D(tDiffuse, vUv + vec2(reach.x, 0.0)).rgb, texture2D(tDiffuse, vUv - vec2(reach.x, 0.0)).rgb), max(texture2D(tDiffuse, vUv + vec2(0.0, reach.y)).rgb, texture2D(tDiffuse, vUv - vec2(0.0, reach.y)).rgb));
+    float edge = max(0.0, smoothstep(uHiCut, uHiCut + 0.2, peak(near)) - smoothstep(uHiCut * 0.65, uHiCut + 0.1, peak(c)));
+    if (mask + edge > 0.001) { vec2 q = gl_FragCoord.xy / sz, cell = floor(q), f = fract(q) - 0.5, group = floor(cell / vec2(5.0, 4.0)), s = fract(vec2(q.x * 0.38 + q.y * 0.22, q.y)) - 0.5;
+      float cluster = step(0.52, noiseAt(group + 17.0)), dotk = 1.0 - smoothstep(0.13, 0.22, length(f)), stamp = (1.0 - smoothstep(0.17, 0.23, abs(s.x))) * (1.0 - smoothstep(0.055, 0.12, abs(s.y)));
+      c *= 1.0 - clamp(uHi * mask * cluster * max(dotk * 0.65, stamp * step(0.72, noiseAt(group + 64.0))) * 0.38, 0.0, 0.65);
+      c += min(near, 3.0) * edge * (1.0 - smoothstep(0.2, 0.36, length(f))) * cluster * min(uHi, 2.0) * 0.19; }
   }
   if (uGlow > 0.0) c += printHalo(vUv);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1296,7 +1307,7 @@ function applyGfx() {
   for (const k in WATER_DEF) setWater(k, GFX['w_' + k]);
   gradeGfx();
 }
-function gradeGfx() { const u = gradePass.uniforms; u.uCon.value = GFX.contrast; u.uCine.value = GFX.cine; u.uGlowPaint.value = GFX.glowPaint; u.uGlow.value = Q.low ? 0 : GFX.glow; bloomPass.enabled = u.uGlow.value > 0; printPass.set(GFX); if (Q.low) printPass.enabled = false; }
+function gradeGfx() { const u = gradePass.uniforms; u.uCon.value = GFX.contrast; u.uCine.value = GFX.cine; u.uGlowPaint.value = GFX.glowPaint; u.uHi.value = Q.low ? 0 : GFX.hi; u.uHiCut.value = GFX.hiCut; u.uHiSize.value = GFX.hiSize; u.uGlow.value = Q.low ? 0 : GFX.glow; bloomPass.enabled = u.uGlow.value > 0; printPass.set(GFX); if (Q.low) printPass.enabled = false; }
 // ---------- atmosphere (story night): depth haze + volumetric lamps ----------
 // Lamp volumes port MicroAVL (AkiDevCat): each lamp is a sphere drawn additively and the light scattered along the view ray
 // inside it is integrated in closed form (no ray march), cut at the scene depth so walls block it. All lamps are one instanced draw.
@@ -1354,9 +1365,9 @@ const hazeNoise = new THREE.TextureLoader().load('fx/noise_soft.png'); hazeNoise
 const texLoader = new THREE.TextureLoader();
 const hazeMat = new THREE.ShaderMaterial({
   uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, tNoise: { value: hazeNoise }, uInvProj: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() },
-    uCam: { value: V() }, uHazeC: { value: new THREE.Color(0x24504b) }, uHaze: { value: 0 }, uFall: { value: 0.085 }, uTime: { value: 0 }, uSkyHaze: { value: 1 }, uSSR: { value: 0 }, uProj: { value: new THREE.Matrix4() }, uView: { value: new THREE.Matrix4() } },
+    uCam: { value: V() }, uHazeC: { value: new THREE.Color(0x24504b) }, uHaze: { value: 0 }, uFall: { value: 0.085 }, uTime: { value: 0 }, uSkyHaze: { value: 1 }, uDeep: { value: 0 }, uSSR: { value: 0 }, uProj: { value: new THREE.Matrix4() }, uView: { value: new THREE.Matrix4() } },
   vertexShader: FSV, fragmentShader: `
-uniform sampler2D tDiffuse, tDepth, tNoise; uniform mat4 uInvProj, uCamW; uniform vec3 uCam, uHazeC; uniform float uHaze, uFall, uTime, uSkyHaze, uSSR; uniform mat4 uProj, uView; varying vec2 vUv;
+uniform sampler2D tDiffuse, tDepth, tNoise; uniform mat4 uInvProj, uCamW; uniform vec3 uCam, uHazeC; uniform float uHaze, uFall, uTime, uSkyHaze, uSSR, uDeep; uniform mat4 uProj, uView; varying vec2 vUv;
 float viewZ(vec2 uv) { vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, textureLod(tDepth, uv, 0.0).x * 2.0 - 1.0, 1.0); return -p.z / p.w; } // no mip gradients: a texture2D inside the march made the compiler unroll it (3.5 s on Intel)
 // wet floors mirror the scene: march the reflected ray over the depth buffer; slow ripples break the image into brushy vertical streaks
 vec4 wetReflection(vec3 wp, vec3 rd) {
@@ -1381,7 +1392,8 @@ void main() {
   if (uSSR > 0.5 && src.a < 0.985 && d < 0.99999) { vec4 r = wetReflection(wp, rd); c = mix(c, r.rgb, (1.0 - src.a) * r.a); }
   // height fog integrated along the ray (density uHaze at y 0, falling off with height)
   float ry = abs(rd.y) < 1e-3 ? 1e-3 : rd.y;
-  float f = uHaze / uFall * exp(-uCam.y * uFall) * (1.0 - exp(-dist * ry * uFall)) / ry;
+  float below = uDeep > 0.5 && ry < 0.0 ? max(dist - max(uCam.y, 0.0) / -ry, 0.0) : 0.0; // uDeep: the fog stops thickening under y 0, so a valley stays clear
+  float f = uHaze / uFall * exp(-uCam.y * uFall) * (1.0 - exp(-(dist - below) * ry * uFall)) / ry + uHaze * 0.04 * below;
   float n = texture2D(tNoise, wp.xz * 0.018 + vec2(uTime * 0.012, uTime * 0.007)).r * 0.6 + texture2D(tNoise, wp.xz * 0.05 - vec2(uTime * 0.02, 0.0)).r * 0.4;
   f = 1.0 - exp(-f * mix(0.55, 1.45, n));
   if (d > 0.99999) f *= uSkyHaze; // sky pixels: the painted sky keeps its own horizon haze
@@ -1721,7 +1733,7 @@ function respawnEnemy(e) {
   Object.assign(e, { plate: undefined, poise: 0, alert: STORY.on, burst: null, fly: false, flee: 0, rage: 0, bowl: 0, evT: 0, cover: null, role: null, react: 0, slotA: null });
 }
 
-function updateFx(dt) { if (dt > 0) { for (const f of NEWFX) f.t -= Math.min(f.b, dt); NEWFX.length = 0; } updateAstraFx(dt); updateAura(dt); paintFx.tick(dt, camera); }
+function updateFx(dt) { motes.k = STORY.on && !Q.low ? GFX.motes : 0; if (dt > 0) { for (const f of NEWFX) f.t -= Math.min(f.b, dt); NEWFX.length = 0; } updateAstraFx(dt); updateAura(dt); paintFx.tick(dt, camera); }
 
 // ---------- BattleFX (Binbun3D, CC0): slash, swing, shield/charge shell and aura ring, ported from the Godot shaders ----------
 // energy skins on real models (weapons, the capybara, the tent): the brush lays paint on the edges that turn away from you and leaves the middle open
@@ -1738,23 +1750,28 @@ function bfxMat(col, o = {}) {
 }
 function bfxAdd(m, dur, upd, follow, oy = 0, mat = m.material) { m.frustumCulled = false; m.renderOrder = 7; scene.add(m); liveBfx.push({ m, mat, u: mat.uniforms, t: 0, b: BEAT.b, dur, upd, follow, oy }); }
 // painted 3D effects (paintfx.js). s: size in metres
-const paintFx = makePaintFx({ scene, paper: rayUniforms().uRayAtlas.value, paint: PAINT, amb: () => (STORY.on || mapOn === 'templo' ? 0.2 : 0.55), low: () => Q.low });
+const paintFx = makePaintFx({ scene, paper: rayUniforms().uRayAtlas.value, paint: PAINT, amb: () => (STORY.on || mapOn === 'templo' ? 0.2 : 0.55), low: () => Q.low, sky: (x, z) => (STORY.on && underRoof(x, z) ? 0 : 1) });
 // an effect born between two beats owes only its own age at the next one (same rule as the particles). A comet starts just past 0: paintfx.js takes 0 to mean it has not moved yet
 const NEWFX = [], playFx = paintFx.play; paintFx.play = (...a) => { const f = playFx(...a); if (f.kind === 'comet') f.t = 0.002; f.b = BEAT.b; NEWFX.push(f); return f; };
+const motes = paintFx.play('motes', camera.position, { col: 0xd8cdbd, dur: Infinity, follow: camera.position, k: 0 }); // the air of a story level: dust that only shows where a lamp lights it
 const fx = (kind, k, base = {}) => (pos, o = {}) => paintFx.play(kind, pos, { ...base, ...o, s: (o.s || 1) * k });
 const paintHit = fx('impact', 0.36, { dur: 0.45 });
 let lastWave = null; // two powers' rings at the same spot and moment are one ring
 const groundWave = (pos, o = {}) => { const s = (o.s || 1) * 0.5, w = lastWave; if (w && w.exists && w.t < 0.03 && w.pos.distanceTo(pos) < 1.6) { w.s = Math.max(w.s, s); if (o.col != null) w.pal = paintPalette(o.col); return w; } return (lastWave = paintFx.play('wave', pos, { dur: 0.55, col: 0xffdfae, ...o, s })); };
 // a cloud round the hero stays under `most`, or it would hide the fight
 const cloudFx = (kind, most, base) => (pos, o = {}) => { const s = (o.s || 1) * 0.42; const self = pos.distanceTo(P.pos) < 2; return paintFx.play(self && kind === 'boom' ? 'ringBurst' : kind, pos, { ...base, ...o, s: self ? Math.min(s, most) : s }); };
+const FLOOR = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2); // +Y ahead, +Z up
 const vfx = {
   hit: paintHit, wave: groundWave, boom: cloudFx('boom', 1.2, { dur: 0.75 }), puff: cloudFx('puff', 0.8, { dur: 0.8, col: 0xb8aea0 }), circle: fx('circle', 0.5, { dur: 1.2 }), cast: fx('charge', 0.5, { dur: 0.6 }), vortex: fx('vortex', 0.42, { dur: 0.9, col: 0xb58cff }),
   ringBurst: (pos, o = {}) => (o.follow ? paintFx.play('mark', pos, { ...o, s: 0.9 }) : paintFx.play('ringBurst', pos, { dur: 0.5, col: 0x4fc3ff, ...o, s: (o.s || 1) * 0.42 })),
   faith: (pos, o = {}) => paintFx.play('faith', pos, { dur: 0.95, col: 0xff3b3b, yaw: P.rot, ...o, s: (o.s || 1) * 0.42 }), crosses: fx('crosses', 0.45, { dur: 1.2, col: 0xff3b3b }), wisps: fx('wisps', 0.32, { col: 0xff3b3b }),
   gold: fx('gold', 0.42, { dur: 1, col: 0xffb627 }), halo: fx('halo', 0.38, { col: 0xffb627 }), barrier: fx('ripple', 0.5, { dur: 0.9, col: 0xffb627 }), burst: fx('burst', 0.5, { dur: 0.8, col: 0xffe2a8 }), crest: fx('crest', 0.42, { dur: 0.5, col: 0xffd36a }), hop: fx('hop', 0.5, { dur: 0.45 }),
-  lines: fx('lines', 0.5, { dur: 0.34, col: 0xffe9c4 }), charge: fx('charge', 0.5), pane: fx('pane', 0.5), ripple: (pos, dir, o = {}) => paintFx.play('ripple', pos, { dur: 0.45, col: 0xffb627, dir, face: true, ...o }),
+  lines: fx('lines', 0.5, { dur: 0.34, col: 0xffe9c4 }), step: fx('step', 1, { dur: 0.36 }), land: fx('land', 1, { dur: 0.6, col: 0xbdb6ae, turn: FLOOR }), rush: fx('rush', 1, { dur: 0.42 }), roll: fx('roll', 1, { dur: 0.45 }), rise: fx('rise', 1, { dur: 0.7, col: 0x9a8a7c }), leap: fx('leap', 1, { dur: 0.5, turn: FLOOR }), tuck: fx('tuck', 1, { dur: 0.38 }), curl: fx('curl', 1, { dur: 2 }), charge: fx('charge', 0.5), pane: fx('pane', 0.5), ripple: (pos, dir, o = {}) => paintFx.play('ripple', pos, { dur: 0.45, col: 0xffb627, dir, face: true, ...o }),
   zap: (a, b, o = {}) => paintFx.play('zap', a, { dur: 0.22, col: 0x67e8f9, ...o, to: b.clone() }), beam: (a, b, o = {}) => paintFx.play('beam', a, { dur: 0.16, ...o, to: b.clone() }),
 };
+// the ground an effect kicks up: its dust colour, and the turn that lays a shape down along a way of going (+Y ahead, +Z up)
+const groundDust = (p) => MAT[SURF_MAT[surfaceAt(p)] || 'concrete'].dust;
+const goTurn = (d) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, Math.atan2(-d.x, -d.z), 0, 'YXZ'));
 // a small solid dart for things a flat glow used to point out. xray: seen through walls
 const dartGeo = new THREE.OctahedronGeometry(0.5);
 function dart(col, size, xray) { const m = new THREE.Mesh(dartGeo, new THREE.MeshBasicMaterial({ color: col, toneMapped: false, depthTest: !xray, transparent: !!xray })); m.scale.set(size * 0.6, size, size * 0.6); if (xray) m.renderOrder = 999; m.onBeforeRender = () => { m.rotation.y = BEAT.pt * 2.5; }; return m; }
@@ -1876,7 +1893,7 @@ const fxAt = (p) => { fxK = clamp(camera.position.distanceTo(p) / 4.5, 1, 2.3); 
 function px(pos, o) {
   if (PX.length >= PX_N) return;
   PX.push({ x: pos.x, y: pos.y, z: pos.z, vx: o.v ? o.v.x : 0, vy: o.v ? o.v.y : 0, vz: o.v ? o.v.z : 0, g: o.g || 0, dr: o.dr || 0, s: (o.s ?? 0.1) * fxK, s1: (o.s1 ?? o.s ?? 0.1) * fxK, st: o.st || 0, len: o.len || 0, ax: o.ax,
-    c: o.c ?? 0xffffff, k: o.k ?? 1, a: o.a ?? 1, l: o.l ?? 0.3, m: o.l ?? 0.3, cell: o.cell || 0, rot: o.rot ?? Math.random() * 6.28, sp: o.sp || 0, add: o.add ?? 1, fl: o.fl, b: BEAT.b, sd: (Math.random() * 97) | 0 });
+    c: o.c ?? 0xffffff, k: o.k ?? 1, a: o.a ?? 1, l: o.l ?? 0.3, m: o.l ?? 0.3, cell: o.cell || 0, rot: o.rot ?? Math.random() * 6.28, sp: o.sp || 0, add: o.add ?? 1, sky: o.cell === 2 && STORY.on && underRoof(pos.x, pos.z) ? 0 : 1, fl: o.fl, b: BEAT.b, sd: (Math.random() * 97) | 0 });
 }
 function updatePx(step, real) { // step: time since the last beat, 0 between beats; real: this frame's, for rounds that are redrawn every frame
   let n = 0;
@@ -1895,6 +1912,7 @@ function updatePx(step, real) { // step: time since the last beat, 0 between bea
     else if (c === 3) paintFx.speck('blob', x, y, z, null, w * 0.62, w * 0.62, q.c, q.k * 1.2, 0, 1, q.sd, 0, 1);
     else if (c === 4) paintFx.speck('blob', x, y, z, ax, h, w * 0.42, q.c, q.k, gone * 0.5, 1, q.sd, 0.2, 0, 0.75);
     else if (c === 5) paintFx.speck('spark', x, y, z, null, w * 0.6, w * 0.4, q.c, q.k, gone * 0.5, glow, q.sd);
+    else if (c === 2) paintFx.speck('smoke', x, y, z, null, w * 0.5, w * 0.56, q.c, q.k, 1 - Math.min(0.85, q.a * 1.7 * Math.min(1, t * 9 + 0.15) * (1 - t) ** 1.2), 0, q.sd, 0.26, q.sky, t * q.m * 1.5);
     else paintFx.speck('blob', x, y, z, null, w * (c ? 0.42 : 0.24), w * (c ? 0.46 : 0.24), q.c, q.k, gone, glow, q.sd, c === 7 ? 0.5 : 0.26);
   }
   PX.length = n; paintFx.flush();
@@ -2213,6 +2231,7 @@ function setArm(id) { // pick from the armoury: works in the menu and mid-game
 addEventListener('keydown', (e) => {
   if (LD.on) return; // loading or an error screen: only its buttons
   if (menuOn) {
+    if (menu.classList.contains('banda')) { if (!/^F\d/.test(e.key) && !e.ctrlKey) { e.preventDefault(); toBanda({ key: e.key }); } return; }
     if (menu.dataset.s === 'title') { if (e.target.closest?.('.sbBox') && /Enter|Space/.test(e.code)) return; if (/Enter|Space|Arrow/.test(e.code)) e.preventDefault(); if (e.repeat && /Enter|Space|Escape/.test(e.code)) return; } // the title handles its own buttons, so Enter does not press twice
     menuKey(e.code); return;
   }
@@ -2254,7 +2273,7 @@ addEventListener('keydown', (e) => {
     exitCover();
     dashDir.copy(wish.lengthSq() > 0 ? wish : V(-Math.sin(yaw), 0, -Math.cos(yaw)));
     mel.busy = false; mel.queued = false; sfx.dash(); dashDir.s = hSpeed(); camJolt(0.012, 0, -(dashDir.x * Math.cos(yaw) - dashDir.z * Math.sin(yaw)) * 0.03, 0.02);
-        { dashT = T.dashTime; dashCd = T.dashCd + T.dashTime; iframes = T.dashTime + 0.08; for (let i = 0; i < 4; i++) px(P.pos, { s: 0.2, s1: 0.8, v: V(-dashDir.x * 2 + rv(1), 0.5, -dashDir.z * 2 + rv(1)), c: 0x9a9086, a: 0.28, l: 0.5, cell: 2, add: 0, dr: 4 }); P.vel.y = Math.max(P.vel.y, 0); once(P, P.onGround ? 'Roll' : 'Sword_Dash', { speed: P.onGround ? 2.4 : 2.2, dur: 0.42 }); }
+        { dashT = T.dashTime; dashCd = T.dashCd + T.dashTime; iframes = T.dashTime + 0.08; vfx[P.onGround ? 'roll' : 'rush'](P.pos, { follow: P.pos, col: heroCol(), turn: goTurn(dashDir) }); P.vel.y = Math.max(P.vel.y, 0); once(P, P.onGround ? 'Roll' : 'Sword_Dash', { speed: P.onGround ? 2.4 : 2.2, dur: 0.42 }); }
   }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -2430,7 +2449,7 @@ function corpse(e, dt) { // a dead one still has weight: it flies, lands, slides
   const air = !e.onGround, vy = e.vel.y; e.vel.y -= T.gravity * dt; const f = e.onGround ? 7 : 0.4; e.vel.x = damp(e.vel.x, 0, f, dt); e.vel.z = damp(e.vel.z, 0, f, dt);
   if (Math.abs(e.vel.x) + Math.abs(e.vel.z) > 0.05 || air) { e.pos.addScaledVector(e.vel, dt); collide(e); }
   e.group.rotation.y = e.rot; if (e.sq) squash(e, dt);
-  if (air && e.onGround && e.fly) { e.fly = false; once(e, 'LayToIdle', { speed: 0.001, dur: 99, bl: 30 }); if (vy < -3) { sfx.bodyfall(e.pos); for (let i = 0; i < 3; i++) px(e.pos, { s: 0.2, s1: 0.9, v: V(rv(1.4), 0.5, rv(1.4)), c: 0x9a9086, a: 0.3, l: 0.6, cell: 2, add: 0, dr: 3 }); } }
+  if (air && e.onGround && e.fly) { e.fly = false; once(e, 'LayToIdle', { speed: 0.001, dur: 99, bl: 30 }); if (vy < -3) { sfx.bodyfall(e.pos); vfx.land(e.pos, { s: 1, k: 0.5 }); } }
 }
 // La Armadura de la Fe on whoever wears it (Ismael now, teammates later): the user's knight silhouette + wisps, looping for the armour's duration
 function armorAura(at, dur, ent = P) {
@@ -2534,7 +2553,7 @@ function hurtPlayer(d, knockDir, src) {
   if (P.hp <= 0 && P.actor) { // fall, enemies taunt, get back up at spawn
     P.exSh = 0; P.hp = 1; P.downT = 1.8; P.stun = 2.8; iframes = 3; exitCover(); once(P, 'Death01', { dur: 9 });
     enemies.forEach((e) => { if (!e.dead && e.type !== 'dummy') once(e, Math.random() < 0.5 ? 'Yes' : 'Dance_Loop', { loop: true, dur: 1.6 }); });
-    tasks.push((dt) => { P.downT -= dt; if (P.downT > 0) return true; P.hp = P.maxHp; P.pos.copy(SPAWN); P.vel.set(0, 0, 0); once(P, 'LayToIdle', { speed: 1.5, dur: 1 }); return false; });
+    tasks.push((dt) => { P.downT -= dt; if (P.downT > 0) return true; P.hp = P.maxHp; P.pos.copy(SPAWN); P.vel.set(0, 0, 0); once(P, 'LayToIdle', { speed: 1.5, dur: 1 }); vfx.rise(P.pos, { turn: goTurn(V(-Math.sin(P.rot), 0, -Math.cos(P.rot))) }); return false; });
   } else if (P.hp <= 0) { P.hp = P.maxHp; P.pos.copy(SPAWN); P.vel.set(0, 0, 0); exitCover(); }
   else if (d >= 25 && !B.stable && !B.nostun) once(P, 'Hit_Knockback', { speed: 1.5, dur: 0.5 });
   else if (d >= 10 && !B.nostun && !(mel.busy && mel.mv.w >= 2)) { once(P, Math.random() < 0.5 ? 'Hit_Chest' : 'Hit_Head', { speed: 1.3, dur: 0.28 }); P.stun = Math.max(P.stun, 0.2); }
@@ -2747,10 +2766,15 @@ function updateWeapon(dt) {
   const dy = wrapA(yaw - W.ly) / Math.max(dt, 1e-3), dp = (pitch - W.lp) / Math.max(dt, 1e-3); W.ly = yaw; W.lp = pitch;
   W.sx = damp(W.sx, clamp(-dy * 0.022 * h, -0.16, 0.16), 9 / h, dt); W.sy = damp(W.sy, clamp(-dp * 0.02 * h, -0.12, 0.12), 9 / h, dt); // the muzzle trails a turn and settles after it
   if (!mel.busy && !isMelee()) W.raise = Math.max(0, W.raise - dt / G.draw); else W.raise = Math.max(W.raise, 0.45);
-  W.heat = Math.max(0, W.heat - dt * 0.5);
-  if (W.heat > 0.35 && pt - gun.last > 0.12 && Math.random() < dt * 26 && gunPivot.visible) px(muzzle.getWorldPosition(V()), { s: 0.03, s1: 0.28, v: V(rv(0.15), 0.7, rv(0.15)), c: 0xb9b4ad, a: 0.22 * Math.min(1, W.heat), l: 0.9, cell: 2, add: 0, sp: rv(1) }); // a hot barrel smokes after a long burst
+  W.heat = Math.max(0, W.heat - dt * 0.5); W.fog = Math.max(0, (W.fog || 0) - dt * 0.35);
+  if (pt - gun.last < 0.12) W.curl = true; else if (W.curl && pt - gun.last > 0.2 && gunPivot.visible) { W.curl = false; if (W.fog > 0.12) vfx.curl(muzzle.getWorldPosition(V()), { s: (fpOn() ? 0.7 : 1.2) * (0.75 + 0.5 * Math.min(1, W.fog)), turn: goTurn(aimDir) }); } // the trigger let go: the barrel's last smoke winds away
 }
 const flashC = () => 0xffc070;
+// keep the trigger down and the smoke gathers: a bank rolls out of the barrel, hangs and slides across the view. Indoors it stays longer, outside the wind takes it
+function smokeBank(p, G) {
+  if (PX.filter((q) => q.bank).length >= (Q.low ? 3 : 8)) return; const open = !(STORY.on && underRoof(p.x, p.z)), s = Math.random() < 0.5 ? -1 : 1, d = aimDir, r = aimRight, z = fpOn() ? 0.7 : 1;
+  px(V(p.x + d.x * 0.5, p.y + d.y * 0.5 + 0.05, p.z + d.z * 0.5), { s: 0.35 * z, s1: (1.9 + Math.random() * 1.1 + G.smk * 0.3) * z, v: V(d.x * 1.7 + r.x * s * 0.5 + (open ? 0.7 : 0), 0.3 + Math.random() * 0.2, d.z * 1.7 + r.z * s * 0.5 + (open ? 0.3 : 0)), c: 0xb7b0ad, a: 0.42, l: open ? 2.1 : 3.3, cell: 2, add: 0, dr: 1.3 }); PX.at(-1).bank = true;
+}
 function muzzleFlash(p, G = gunP()) {
   const c = flashC(), tp = fpOn() ? 1 : 1.75, z = G.fl * tp, d = aimDir; if (!z) return;
   const at = V(p.x + d.x * z * 0.16, p.y + d.y * z * 0.16, p.z + d.z * z * 0.16);
@@ -2758,7 +2782,8 @@ function muzzleFlash(p, G = gunP()) {
   px(V(p.x + d.x * z * 1.5, p.y + d.y * z * 1.5, p.z + d.z * z * 1.5), { ax: d.clone(), len: z * 1.5, s: z * 0.55, c, k: 1.7, l: 0.03, cell: 4 });
   for (let i = 0, n = G.fl > 0.3 ? 3 : 0; i < n; i++) { const a = V(d.x + rv(0.75), d.y + rv(0.75), d.z + rv(0.75)).normalize(), l = z * (0.5 + Math.random() * 0.8); px(V(p.x + a.x * l * 0.6, p.y + a.y * l * 0.6, p.z + a.z * l * 0.6), { ax: a, len: l, s: z * 0.42, c: 0xff7a24, k: 1.7, a: 0.8, l: 0.026, cell: 4 }); } // torn petals, never the same twice
   if (G.fl > 0.4) spray(p, d, 7, { sp0: 14, cone: 0.35, st: 0.018, s: 0.02, c: 0xffb45a, k: 3, l: 0.14, cell: 1, g: 6 });
-  const n = Math.ceil(G.smk * (Q.low ? 0.6 : 1.4)); for (let i = 0; i < n; i++) px(p, { s: 0.1 * tp, s1: (0.4 + Math.random() * 0.5 * G.smk) * tp, v: V(d.x * (2 + i * 2) + rv(0.5), d.y * (2 + i * 2) + 0.4, d.z * (2 + i * 2) + rv(0.5)), c: 0xc4beb4, a: tp > 1 ? 0.34 : 0.17, l: 0.5 + Math.random() * 0.6, cell: 2, add: 0, dr: 5, sp: rv(1.5) });
+  const n = Math.ceil(G.smk * (Q.low ? 0.6 : 1.4)); for (let i = 0; i < n; i++) px(p, { s: 0.1 * tp, s1: (0.4 + Math.random() * 0.5 * G.smk) * tp, v: V(d.x * (2 + i * 2) + rv(0.5), d.y * (2 + i * 2) + 0.4, d.z * (2 + i * 2) + rv(0.5)), c: 0xc4beb4, a: tp > 1 ? 0.3 : 0.2, l: 0.5 + Math.random() * 0.6, cell: 2, add: 0, dr: 5, sp: rv(1.5) });
+  W.fog = Math.min(1.5, (W.fog || 0) + 0.07 + 0.07 * G.smk); W.bank = (W.bank || 0) + Math.max(0, W.fog - 0.45) * 0.28; if (W.bank > 1) { W.bank = 0; smokeBank(p, G); }
   muzzleLight.color.set(c); muzzleLight.intensity = 42 * z + 4; paintFx.light(at, c, 5 + 7 * z, 1 + 2.4 * z, 0.07);
 }
 function ejectCase(G = gunP()) {
@@ -2772,6 +2797,7 @@ const REL = { mag: [[0.16, 'out'], [0.56, 'in'], [0.82, 'rack']], cyl: [[0.14, '
 function startReload() {
   const G = gunP();
   if (gun.reloadT > 0 || gun.ammo >= S('mag') || B.noReload || P.seq || P.stun > 0) return;
+  { const c = camera.quaternion, p = muzzle.getWorldPosition(V()).addScaledVector(aimDir, -0.45); p.y -= 0.12; later(S('reloadTime') * B.reload * 0.55, () => { if (gun.rel) vfx.tuck(muzzle.getWorldPosition(p).addScaledVector(aimDir, -0.45), { s: fpOn() ? 0.8 : 1.5, turn: c.clone() }); }); }
   const d = S('reloadTime') * B.reload; gun.rel = { k: G.reload, i: 0, dur: G.reload === 'shell' ? Math.max(0.22, d / Math.max(3, S('mag')) * 1.05) : gun.ammo > 0 && G.reload === 'mag' ? d * 0.9 : d, dry: gun.ammo <= 0, first: true };
   if (G.reload === 'shell') gun.rel.dur += 0.18; gun.reloadT = gun.rel.dur; gun.burstN = 0; P.crouchRel = P.crouch;
   if (G.reload === 'mag') gun.rel.dry || (gun.rel.keep = 1); sfx.rel(G, 'start');
@@ -3421,7 +3447,7 @@ function tryJump(late) { // late: the buffered press, retried on landing or on t
     // edge boost: leaving a ledge at speed, pressed just before or just after the lip; one per ledge
     if (s > 6 && MS.edgeT <= 0 && (!P.onGround || groundAt(p.x + d.x * 0.9, p.z + d.z * 0.9, p.y + 0.3) < p.y - 0.6)) { addSpeed(gain(MV.edge)); MS.edgeT = 1; }
     if (sl) endSlide(); P.crouch = false; P.vel.y = MV.jump; P.onGround = false; MS.coy = MS.buf = 0; MS.lurch = MV.lurch; dashT = 0;
-    kick(P, 6); once(P, 'Jump_Start', { speed: 2.2, dur: 0.25 }); return true;
+    vfx.leap(P.pos, { col: heroCol() }); kick(P, 6); once(P, 'Jump_Start', { speed: 2.2, dur: 0.25 }); return true;
   }
   if (wallJump()) { MS.buf = 0; return true; }
   if (late) return false;
@@ -3442,7 +3468,7 @@ function lurchKey() { // a new direction key just after a jump bends the flight.
 function startSlide() {
   if (MS.slideCd <= 0) { addSpeed(gain(MV.slideBoost)); MS.slideCd = MV.slideCd; }
   slideT = 1; MS.slideT = 0; P.crouch = false; P.runK = 1; iframes = Math.max(iframes, 0.25); mel.busy = false; mel.queued = false;
-  sfx.slide(); vfx.puff(P.pos.clone().add(V(0, 0.4, 0)), { s: 1.6 }); once(P, 'Slide_Start', { speed: 1.6, dur: 0.3 });
+  sfx.slide(); MS.dust = 0; vfx.rush(P.pos, { s: 0.75, follow: P.pos, col: heroCol(), turn: goTurn(P.vel) }); once(P, 'Slide_Start', { speed: 1.6, dur: 0.3 });
 }
 function endSlide(stop) { slideT = 0; if (stop) { once(P, 'Slide_Exit', { speed: 1.5, dur: 0.3 }); if (!canStand()) P.crouch = true; } }
 // ---- grappling hook: a rope, not a teleport. It pulls along the line, never lets you get further out, and leaves the sideways speed alone
@@ -3527,7 +3553,7 @@ function moveStep(dt) {
   } else if (P.mantle) { mantleStep(dt); gm = 0; MS.state = 'TREPAR'; }
   else if (HOOK.on === 2 && !P.onGround) { gm = MV.hookGrav; MS.state = 'GANCHO'; }
   else if (slideT > 0 && P.onGround) {
-    MS.slideT += dt; MS.state = 'BARRIDA'; turnV(wish, MV.slideTurn * dt);
+    MS.slideT += dt; if ((MS.dust = (MS.dust || 0) - dt) <= 0) { MS.dust = 0.09; vfx.step(P.pos, { k: 1, col: groundDust(P.pos), turn: goTurn(v) }); } MS.state = 'BARRIDA'; turnV(wish, MV.slideTurn * dt);
     const s = hSpeed(); let to = s * Math.exp(-MV.slideFric * dt) - MV.slideDrag * dt; if (MS.land < MV.hop) to = s;
     if (P.slope && s > 0.1) to += (P.slope.x * v.x + P.slope.z * v.z) / s * MV.gravity * MV.slideHill * dt; // downhill feeds it, uphill eats it
     if (s > 0.1) { to = clamp(to, 0, MV.hardCap); v.x *= to / s; v.z *= to / s; }
@@ -3575,8 +3601,8 @@ function landed(vy) {
   MS.land = 0; MS.lurch = 0;
   if (keys.KeyC && !plunge && !mel.busy && hSpeed() >= MV.slideMin) { startSlide(); P.dipV = vy * 0.05; return; }
   if (vy > -4) return; const hard = vy < -MV.hardLand, s = hSpeed(); if (hard) P.rec = 0.22; camJolt(Math.max(vy, -16) * 0.0018, 0, 0, 0); P.dipV = Math.max(vy, -18) * 0.11;
-  if (vy < -9) for (let i = 0; i < 6; i++) px(P.pos, { s: 0.2, s1: 0.9, v: V(rv(2.4), 0.4, rv(2.4)), c: 0x9a9086, a: 0.3, l: 0.55, cell: 2, add: 0, dr: 4 });
-  if (plunge || mel.busy) return; if (vy < -13) { vfx.wave(P.pos, { s: 2.6 }); vfx.puff(P.pos.clone().add(V(0, 0.3, 0)), { s: 1.6 }); }
+  { const k = clamp((-vy - 4) / 14, 0, 1); vfx.land(P.pos, { s: 0.65 + 0.7 * k, k, dur: 0.45 + 0.3 * k }); }
+  if (plunge || mel.busy) return; 
   if (hard && has('DPS_Falling To Landing')) once(P, 'DPS_Falling To Landing', { speed: 1.6, dur: 0.45 });
   else if (s > 4 && has('DPS_Land To Run Forward')) once(P, 'DPS_Land To Run Forward', { speed: 1.6, dur: 0.3 });
   else once(P, vy < -12 ? 'NinjaJump_Land' : 'Jump_Land', { speed: 2, dur: s > 2 ? 0.15 : 0.3 });
@@ -4002,7 +4028,7 @@ function updateEnemies(dt) {
     if (eAir && e.onGround && evy < -4) { kick(e, Math.max(-6, evy * 0.25)); sfx.foeStep(e, 1.4); }
     if (e.dropping && e.onGround) dropLand(e);
     else if (e.onGround && e.wallHit && e.wallHit.sp > 1 && pt > (e.hopT || 0)) { e.vel.y = 9; e.hopT = pt + 1.2; } // hop over rails and barriers in the way
-    if (eAir && e.onGround && e.actor && e.actor.launched) { e.actor.launched = false; once(e, 'LayToIdle', { speed: 1.7, dur: 0.9, bl: 30 }); e.stagger = Math.max(e.stagger, 0.8); sfx.bodyfall(e.pos); } // knocked down: get up
+    if (eAir && e.onGround && e.actor && e.actor.launched) { e.actor.launched = false; once(e, 'LayToIdle', { speed: 1.7, dur: 0.9, bl: 30 }); vfx.rise(e.pos, { turn: goTurn(V(-Math.sin(e.rot), 0, -Math.cos(e.rot))) }); e.stagger = Math.max(e.stagger, 0.8); sfx.bodyfall(e.pos); } // knocked down: get up
     squash(e, dt, e.windup > 0 && e.atk ? 1 - 0.05 * (1 - e.windup / e.windTotal) : 1);
     // telegraph: yellow = parry it, red = dodge it; bright flash in the last 0.15 s. The body only warms up: a robot painted solid red hid its own swing
     const tele = e.windup > 0 && e.atk && e.atk.type !== 'shot'; e.tele.visible = !!tele;
@@ -7763,7 +7789,7 @@ const LSH = { n: -1, dirty: false };
 function bakeLampShadows() {
   const W = 1024, L = STORY.lamps.filter((l) => !l.fire), data = new Float32Array(W * Math.max(1, L.length)).fill(1e4), TAU = Math.PI * 2;
   L.forEach((l, row) => {
-    l.row = row; const { x, y, z } = l.p, R = l.r * 2;
+    l.row = row; const { x, y, z } = l.p, R = (l.r0 ?? l.r) * 2;
     for (const b of boxes) {
       const { min: a, max: c } = b; if (b.ghost || a.y > 0.6 || c.y < Math.max(2.4, y * 0.8) || c.x - a.x < 0.22 && c.z - a.z < 0.22) continue;
       if (a.x > x + R || c.x < x - R || a.z > z + R || c.z < z - R || (x > a.x - 0.06 && x < c.x + 0.06 && z > a.z - 0.06 && z < c.z + 0.06)) continue;
@@ -9028,7 +9054,13 @@ function noxBoard() {
 }
 // every frame: listener, beds, emitters, moving sources, everyone's steps and voices, random one-shots
 const _lf = V(), _lu = V();
+function footMarks(ent, dt) { // the brush marks a foot leaves; same stride as the step sounds, but they do not wait for the sound to be on
+  const s = ent.foot ??= { acc: 0, side: 1 }, hs = Math.hypot(ent.vel.x, ent.vel.z); if (!ent.onGround || ent.crouch || hs < 0.6 || (ent === P && (dashT > 0 || slideT > 0))) return;
+  if ((s.acc += hs * dt) < (hs > 6 ? 1.75 : hs > 3 ? 1.35 : 0.85)) return; s.acc = 0; s.side = -s.side; if (ent !== P && (Q.low || ent.pos.distanceToSquared(camera.position) > 200)) return;
+  const c = Math.cos(ent.rot || 0), n = Math.sin(ent.rot || 0); vfx.step(V(ent.pos.x + c * 0.13 * s.side, ent.pos.y, ent.pos.z - n * 0.13 * s.side), { k: clamp((hs - 2) / 7, 0, 1), col: groundDust(ent.pos), turn: goTurn(ent.vel) });
+}
 function updateNox(dt) {
+  if (dt > 0 && !menuOn) { footMarks(P, dt); for (const a of STORY.allies) footMarks(a, dt); for (const e of enemies) if (!e.dead && e.vel) footMarks(e, dt); }
   if (!ac || !NOX.list.length || dt === 0) return;
   if (NOX.pre !== STORY.on) { NOX.pre = STORY.on; } // warm this level's common footsteps; the rest load on first use (preloading every step and voice took ~1200 files, ~200 MB decoded)
   const L = ac.listener, c = camera.position; camera.getWorldDirection(_lf); _lu.set(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -9084,7 +9116,7 @@ function clipSpeeds(n, pos = false) { // pos: return limb positions (x, y, z fro
   }
   return out;
 }
-window.arenaDebug = { startSewer, startHotel, HOTEL, boxes, solids, keys, CINE, cineSkip, traceWorld, groundAt, SEWER, get yaw() { return yaw; }, hookKey, tryJump, startSlide, wall, HOOK, MV, hSpeed, get MS() { return MS; }, BURN, renderer, composer, sun, setQuality, Q, dynRes, mpConn, ldGate, LDN, camera, renderFrame, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useX, tryExecute, tryParry, execTarget, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
+window.arenaDebug = { lock(on) { locked = on; }, startSewer, startHotel, HOTEL, boxes, solids, keys, CINE, cineSkip, traceWorld, groundAt, SEWER, get yaw() { return yaw; }, hookKey, tryJump, startSlide, wall, HOOK, MV, hSpeed, get MS() { return MS; }, BURN, renderer, composer, sun, setQuality, Q, dynRes, mpConn, ldGate, LDN, camera, renderFrame, cover, enterCover, exitCover, MP, damageEnemy, speeds: clipSpeeds, get clips() { return CL; }, story, STORY, startStory, makeAlly, ALLY_POW, spawnFoe, audio, NOX, noxPlay, noxVoice, surfaceAt, SPAWN, useX, tryExecute, tryParry, execTarget, clones, enemies, meleeHit, MOVES, ghost, get hitstop2() { return hitstop; }, view(y, m) { if (m) setMode(m); yaw = y; }, T, setHero, setMode, closeMenu, HEROES, P, scene, get mode() { return mode; }, get mel() { return mel; }, get pt() { return pt; }, get menuOn() { return menuOn; }, get hitstop() { return hitstop; }, step(n = 1, draw = false) { for (let i = 0; i < n; i++) frame(1 / 60, draw); }, weapons: { meleePivot, meleeL, gunPivot, gunL, fistR, fistL } };
 // ---------- ASTRA menus: title / pause, hero select, controls ----------
 const ART = { ricardo: 'ricardo.webp', ismael: 'isma.webp', andres: 'andres.webp', jenny: 'jenny.webp', tefa: 'tefa.webp', fiorella: 'fiorella.png', sara: 'sara.webp', connie: 'connie.webp', milena: 'milena.webp', mauricio: 'mau.webp', rebe: 'rebecca.webp' };
 const FACE = { ricardo: 'ricardo-face.jpg', ismael: 'isma-face.jpg', andres: 'andres-face.jpg', jenny: 'jenny-face.jpg', tefa: 'tefa-face.jpg', fiorella: 'fiorella-face.png', sara: 'sara-face.jpg', connie: 'connie-face.jpg', milena: 'milena-face.jpg', mauricio: 'mau-face.jpg', rebe: 'rebecca-face.jpg' };
@@ -9127,7 +9159,7 @@ const WATER_ROWS = [['tint', 'Color: alcantarilla a mar azul', 0, 1], ['bright',
 const PAINT_ROWS = [['lift', 'Relieve de los trazos', 0, 3], ['reach', 'Largo de los trazos', 0, 1.5], ['amount', 'Cantidad de trazos', 0, 1.2], ['scale', 'Tamaño del pincel', 0.6, 4], ['impasto', 'Textura del pincel', 0, 1], ['chroma', 'Variación de color', 0, 1], ['rimWidth', 'Grosor de la luz de borde', 0.05, 0.6], ['lampRim', 'Luz de borde de las lámparas', 0, 6], ['dots', 'Puntos impresos', 0, 1.5], ['cuts', 'Rayones y cortes', 0, 1.5], ['hue', 'Violeta en las sombras', 0, 1], ['ink', 'Tinta en los personajes', 0, 1.5], ['wash', 'Sombras de color', 0, 1], ['wall', 'Pincel en la arquitectura', 0, 2], ['rays', 'Trazos en los rayos de luz', 0, 1.5]];
 const GFX_PC = new Set(['sharp', 'shadow', 'aa']);
 const PRINT_PRE = { LIMPIO: { rgb: 0, plates: 0, key: 0, screen: 0, grain: 0 }, JUEGO: { glow: 0.6, glowPaint: 0.64, rgb: 3, plates: 0.8, key: 0.6, screen: 0.08, grain: 0.025 }, 'NEÓN': { glow: 0.85, glowPaint: 0.64, rgb: 5, plates: 0.8, key: 1.5, screen: 0.08, grain: 0.025 }, PULP: { rgb: 0, plates: 3.5, key: -2, screen: 0.42, grain: 0.095 } }; // the Studio's print presets; JUEGO is a calmer Neon
-const LIGHT_ROWS = [['cine', 'Luz de cine', 0, 1.3], ['contrast', 'Contraste', 0.7, 1.8], ['glow', 'Resplandor', 0, 1.5], ['glowPaint', 'Pincel en el resplandor', 0, 1], ['rgb', 'Separación RGB', 0, 8], ['plates', 'Tintas corridas', 0, 5], ['key', 'Negro corrido', -4, 4], ['screen', 'Puntos de imprenta', 0, 0.6], ['grain', 'Grano', 0, 0.12, 0.005]]; // phones only get the first two
+const LIGHT_ROWS = [['cine', 'Luz de cine', 0, 1.3], ['contrast', 'Contraste', 0.7, 1.8], ['glow', 'Resplandor', 0, 1.5], ['glowPaint', 'Pincel en el resplandor', 0, 1], ['hi', 'Brillos pintados', 0, 2], ['hiCut', 'Desde qué brillo', 0.1, 1.5], ['hiSize', 'Tamaño de las marcas', 3, 24, 0.5], ['motes', 'Polvo en el aire', 0, 2], ['rgb', 'Separación RGB', 0, 8], ['plates', 'Tintas corridas', 0, 5], ['key', 'Negro corrido', -4, 4], ['screen', 'Puntos de imprenta', 0, 0.6], ['grain', 'Grano', 0, 0.12, 0.005]]; // phones only get the first two
 function drawGfx() {
   const pre = (p) => Object.entries(GFX_PRE[p]).every(([k, v]) => k === 'glow' ? !GFX.glow === !v : GFX[k] === v), row = (lab, h) => `<div class="g-row"><span>${lab}</span>${h}</div>`, chip = (k, v, t, on) => `<button class="a-chip${on ? ' on' : ''}" data-gf="${k}:${v}" aria-pressed="${on}">${t}</button>`;
   const slide = (k, lab, a, b, st, f) => row(lab, `<div class="g-sl"><input type="range" data-gs="${k}" aria-label="${lab}" min="${a}" max="${b}" step="${st}" value="${f(T[k])}"><b>${Math.round(f(T[k]))}</b></div>`);
@@ -9198,6 +9230,40 @@ sbEl.addEventListener('click', (e) => {
   if (sbEl.classList.contains('cover')) { e.stopPropagation(); sbOpen(); return; }
   const t = e.target.closest('[data-turn]'); if (t) { e.stopPropagation(); audio().resume(); if (+t.dataset.turn) sbTurn(+t.dataset.turn); }
 });
+// ---------- BANDA GOUACHE: the menu's screens live in menu/ (an iframe with its own styles). The game stays in charge; this carries messages. GRÁFICOS and the loading screen are still the game's own ----------
+const banda = $('#banda'), BANDA_S = { title: 'menu', device: 'device', heroes: 'heroes', arms: 'weapons', squad: 'story', arena: 'arena', mp: 'mp', controls: 'controls' };
+let bandaOn = false, bandaCover = !sessionStorage.sbIn, bandaT = 0; delete sessionStorage.sbIn; // the cover shows once per visit, not again after choosing the device
+const toBanda = (m) => banda.contentWindow.postMessage({ sunHost: true, ...m }, location.origin);
+function bandaSync() {
+  if (!bandaOn) return;
+  const s = menu.dataset.s, on = menuOn && s !== 'gfx'; menu.classList.toggle('banda', on);
+  if (!on) { toBanda({ screen: 'game' }); banda.blur(); window.focus(); return; }
+  toBanda({ screen: s === 'title' && inPlay() ? 'pause' : bandaCover && !inPlay() && (s === 'title' || s === 'device') ? 'start' : BANDA_S[s], live: inPlay(), hero: HEROES[pickI].id, device: localStorage.sbDevice || '', map: PICK.map, mode: PICK.mode, lo: LO, keys: touchOn ? TKEYS : KEYS,
+    cast: HEROES.map((h) => ({ id: h.id, name: h.name, role: CLS_ES[h.cls] || h.cls, color: hexOf(h.color), stats: STAT_BARS.map(([lab, k]) => [lab, Math.max(12, 100 * HT[h.id][k] / Math.max(...HEROES.map((o) => HT[o.id][k])))]) })),
+    arms: Object.entries(ARMS).map(([id, a]) => ({ id, slot: a.slot, name: a.name, desc: a.desc, mesh: a.model, bars: ARM_BARS.map(([lab, f, top]) => [lab, clamp(100 * f(a.s, GUNS[id]) / top, 6, 100)]) })) });
+  banda.focus();
+}
+addEventListener('message', (e) => {
+  const d = e.data; if (e.source !== banda.contentWindow || e.origin !== location.origin || d?.source !== 'sun-menu') return;
+  if (d.action === 'ready') { bandaOn = true; if (menuOn) bandaSync(); return; }
+  if (!menuOn || LD.on) return;
+  const a = d.action, i = HEROES.findIndex((h) => h.id === d.hero);
+  if (a === 'sound') { const k = { hover: 'hover', confirm: 'confirm', back: 'back', heroChange: 'blip', screenChange: 'next' }[d.k]; if (!k || (k === 'hover' && !ac) || performance.now() - bandaT < 90) return; if (k !== 'hover') { bandaT = performance.now(); audio().resume(); } sfx.ui(k); return; }
+  if (a === 'select') { audio().resume(); sfx.ui('blip'); return; }
+  if (a === 'screen') { if (d.screen !== 'start') bandaCover = false; const s = d.screen === 'pause' ? 'title' : Object.keys(BANDA_S).find((k) => BANDA_S[k] === d.screen); if (s) menu.dataset.s = s; return; }
+  if (a === 'gfx') { showMenu('gfx'); return; }
+  if (a === 'arm') { setArm(d.id); return; }
+  if (i >= 0) pickI = i;
+  if (a === 'preview') return;
+  if (['resume', 'begin', 'arenaGo', 'host', 'join', 'confirm'].includes(a)) { if (i >= 0 && HEROES[i] !== H && (!inPlay() || a === 'confirm')) setHero(i); banda.blur(); window.focus(); } // the pointer can only be locked from the page that has the focus
+  if (a === 'confirm') { if (inPlay()) menuAct('pick'); else banda.focus(); }
+  else if (a === 'resume') menuAct('play');
+  else if (a === 'begin') { mission = d.mission; squadPick = d.squad.filter((id) => id !== H.id && HEROES.some((h) => h.id === id)); menuAct('begin'); }
+  else if (a === 'arenaGo') { PICK.map = d.map; menuAct('arenaGo'); }
+  else if (a === 'host' || a === 'join') { PICK.map = d.map; PICK.mode = d.mode; $('#mpCode').value = d.code; menuAct(a === 'host' ? 'mpHost' : 'mpJoin'); }
+  else if (a === 'device') menuAct(d.device === 'mobile' ? 'devMobile' : 'devPc');
+  else if (a === 'quit') menuAct('quit');
+});
 function showMenu(s) {
   if ((s === 'heroes' || s === 'arms') && menuOn && menu.dataset.s !== 'heroes' && menu.dataset.s !== 'arms') menuFrom = menu.dataset.s;
   if (s === 'arms') { armSee = null; drawArms(); }
@@ -9211,7 +9277,8 @@ function showMenu(s) {
   $('#mPlay').textContent = live ? 'REANUDAR' : 'ARENA'; $('#mStory').style.display = $('#mMp').style.display = live ? 'none' : ''; $('#mQuit').style.display = live ? '' : 'none';
   for (const w of menu.querySelectorAll('.a-who')) w.innerHTML = `<span>Héroe: <b>${H.name}</b></span><button class="a-btn ink a-mini" data-go="heroes">CAMBIAR</button><span>Armas: <b>${ARMS[LO.gun].name} + ${ARMS[LO.sec].name}</b></span><button class="a-btn ink a-mini" data-go="arms">CAMBIAR</button>`;
   drawPicks();
-  drawMenu(); if (s === 'title') sbShow();
+  drawMenu(); if (s === 'title' && !bandaOn) sbShow();
+  bandaSync();
 }
 // teammates: anyone but you and General Isma (he waits in the car park)
 let squadPick = [], mission = 1;
@@ -9222,7 +9289,7 @@ function drawSquad() {
 }
 function closeMenu() {
   if (LD.on) { LD.close = true; return; } // still loading: the menu stays up until the scene is complete
-  menuOn = false; started = true; document.body.classList.remove('menu-on'); $('#ui').append($('#mpBoard'));
+  menuOn = false; started = true; document.body.classList.remove('menu-on'); $('#ui').append($('#mpBoard')); bandaSync();
   // the game is never played solo (user, 30 Nov): the arena gets two companions too
   if (!STORY.on && !MP.on && !RUN.on && !STORY.allies.length) defaultSquad().forEach((id, i) => makeAlly(id, P.pos.x + (i ? 2 : -2), P.pos.z + 3, { slot: i }));
 }
@@ -9235,7 +9302,7 @@ function menuAct(go) {
   else if (go === 'play') { if (started || MP.on || STORY.on) canvas.requestPointerLock(); else showMenu('arena'); }
   else if (go === 'arenaGo') { ldGate('map_' + PICK.map, 'ARENA', MAPS[PICK.map].name.toUpperCase(), startArena, { art: ART[H.id], now: PICK.map !== mapOn && !!MAPS[PICK.map].build }); canvas.requestPointerLock(); }
   else if (go === 'quit') location.reload();
-  else if (go === 'devMobile' || go === 'devPc') { const was = Q.low; setDevice(go === 'devMobile' ? 'mobile' : 'pc'); if (Q.low !== was) location.reload(); else showMenu('title'); } /* the characters already loaded were painted for the other device */
+  else if (go === 'devMobile' || go === 'devPc') { const was = Q.low; setDevice(go === 'devMobile' ? 'mobile' : 'pc'); if (Q.low !== was) { sessionStorage.sbIn = 1; location.reload(); } else showMenu('title'); } /* the characters already loaded were painted for the other device */
   else if (go === 'back') showMenu(menuFrom);
   else if (go === 'mpHost') { mpStart(true, mpCode()); canvas.requestPointerLock(); }
   else if (go === 'mpJoin') { const c = $('#mpCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if (c.length !== 4) { sfx.ui('deny'); $('#mpCode').focus(); return; } mpStart(false, c); canvas.requestPointerLock(); }
@@ -9341,6 +9408,7 @@ function aimAssist(dt) { // shortcut: nearest foe inside the cone, eased in; no 
 
 const clock = new THREE.Clock();
 setHero(0);
+toBanda({ hello: 1 });
 showMenu(['heroes', 'controls'].includes(location.hash.slice(1)) ? location.hash.slice(1) : localStorage.sbDevice ? 'title' : 'device'); // #heroes / #controls deep-link a screen
 function loop() { requestAnimationFrame(loop); const dt = clock.getDelta(); dynRes(dt); frame(Math.min(dt, 0.05)); }
 // dynamic resolution: the paint shader makes the game fill-rate bound, so a slow GPU gets fewer pixels instead of fewer frames.
@@ -9433,6 +9501,10 @@ if (LOOK) {
   ASTRA.forEach((n, i) => { addBox(5 + (i % 4) * 3.1, z0 - 0.15, 3, 3, 0.3, 0xffffff, Math.floor(i / 4) * 3.1).material = astraMat(n); }); // rows bottom-up: concrete x2, brick, wood, canvas
 }
 loop();
+</script>
+</body>
+</html>
+op();
 </script>
 </body>
 </html>

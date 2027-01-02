@@ -3,9 +3,10 @@ import { F0, F1, F2, POOL } from './plan.js';
 const M = 'MISIÓN 3', N = { recepcion: 'Recepción', cocina: 'Cocina', balcon: 'Balcón' };
 export function setup(c, S) {
   const { story, line, KELLY, V } = c, got = (S.got = new Set()), at = (x, y, z) => V(x, y, z);
-  const left = () => Object.keys(N).filter((k) => !got.has(k)).map((k) => N[k]).join(' · ');
-  S.search = () => { if (S.searching) return; S.searching = true; story.objective(M, 'Busca pistas: ' + left()); };
-  S.clue = (id, say) => { if (got.has(id)) return; got.add(id); S.searching = true; c.setCheckpoint(c.P.pos.x, c.P.pos.z, c.P.pos.y); const end = got.size === 3; story.toast(`Pista ${got.size} de 3`, N[id], 3); story.say([...say, ...(end ? [line(0, 'Habitación 304. La ventana encendida.'), KELLY('La escalera del ala oeste. Con cuidado.')] : [])]); if (end) { S.open('S'); story.objective(M, 'Sube a la habitación 304'); } else story.objective(M, 'Busca pistas: ' + left()); };
+  // one clue at a time, always the same order; whoever finds another one first still gets it
+  const WHERE = { recepcion: 'Recepción: lee el libro de huéspedes', cocina: 'Cocina: revisa el fregadero', balcon: 'Primer piso: revisa la antena del balcón' }, next = () => `Pista ${got.size + 1} de 3 · ` + WHERE[Object.keys(N).find((k) => !got.has(k))];
+  S.search = () => { if (S.searching) return; S.searching = true; story.objective(M, next()); };
+  S.clue = (id, say) => { if (got.has(id)) return; got.add(id); S.searching = true; c.setCheckpoint(c.P.pos.x, c.P.pos.z, c.P.pos.y); const end = got.size === 3; story.toast(`Pista ${got.size} de 3`, N[id], 3); story.say([...say, ...(end ? [line(0, 'Habitación 304. La ventana encendida.'), KELLY('La escalera del ala oeste. Con cuidado.')] : [])]); if (end) { S.open('S'); story.objective(M, 'Sube a la habitación 304'); } else story.objective(M, next()); };
   // part one: dark. The mains die, the sign dies, and they drop onto the two loggias
   S.ambush = () => { if (S.power === 0) return; c.noxPlay('hotel/power_cut', { vol: 1 }); S.power = 0; S.sign?.off(); dark(); c.shake?.(0.5); c.setCheckpoint(-33, -50, F2);
     story.say([line(1, '¿Quién apagó la luz?'), KELLY('¡Salgan de ahí! ¡La luz era el cebo!')]); story.objective(M, 'Sal al balcón y baja al patio');

@@ -13,11 +13,11 @@ function mats(c) { // the hotel's own surfaces, added to the game's kit so archK
   const t = (n, srgb = true) => { const q = texLoader.load(`textures/hotel/${n}.webp`); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; if (srgb) q.colorSpace = THREE.SRGBColorSpace; return q; };
   const add = (k, tile, o) => { const m = paintMat({ world: 1, ...o }); m.vertexColors = true; KIT_MATS[k] = m; KIT_TILE[k] = tile; return m; };
   add('piedra', 3.4, { map: t('Piedra'), normalMap: t('Piedra_n', false), rough: 0.85 }); add('tierra', 5, { map: t('Tierra'), normalMap: t('Tierra_n', false), rough: 0.95 });
-  add('tapiz', 2.6, { map: t('Tapiz'), rough: 0.8 }); add('alfombra', 2.4, { map: t('Alfombra'), rough: 0.95 }); add('medallon', 1, { map: t('Medallon'), rough: 0.42 }); add('cuadro', 1, { map: t('Cuadros'), rough: 0.6 });
+  add('tapiz', 2.6, { map: t('Tapiz'), rough: 0.8 }).color.setScalar(1.9); /* dark paper drank every lamp: now it gives light back */ add('alfombra', 2.4, { map: t('Alfombra'), rough: 0.95 }); add('medallon', 1, { map: t('Medallon'), rough: 0.42 }); add('cuadro', 1, { map: t('Cuadros'), rough: 0.6 });
   const leaf = paintMat({ map: t('Plantas'), alphaTest: 0.45, rough: 0.7, world: 1 }); leaf.side = THREE.DoubleSide; leaf.vertexColors = true; { const f = leaf.onBeforeCompile, k = leaf.customProgramCacheKey; leaf.onBeforeCompile = (sh, r) => { f(sh, r); if (!sh.uniforms.uTime) sh.uniforms.uTime = c.PAINT.uTime; sh.vertexShader = 'uniform float uTime; attribute float sway;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float w = uTime * 1.3 + position.x * 0.35 + position.z * 0.4; transformed += vec3(sin(w), 0.35 * sin(w * 1.7), cos(w * 0.8)) * sway; }'); }; leaf.customProgramCacheKey = () => k() + 'leaf'; }
   for (const n of ['ktile', 'terr', 'walk', 'wood', 'conc', 'plaster']) { // the user finds the floors too glossy (1 Jan): the map's shine has a limit in this level
     const m = c.kitMat(n), f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('pRough = nr.z;', 'pRough = max( nr.z, 0.55 );'); }; m.customProgramCacheKey = () => k.call(m) + 'matte'; }
-  return (MATS = { leaf, cloth: {} });
+  c.kitMat('wood').color.multiplyScalar(2); return (MATS = { leaf, cloth: {} });
 }
 export function makeKit(c, S, id, seed) {
   const K = base(c, S, id, seed), { G, R, pick, sol, keep } = K, { THREE, V, tasks, paintMat } = c, M = mats(c), P = c.marketParts(G, R, pick, null), leaves = { p: [], n: [], u: [], c: [], s: [] }, cloths = new Map(), col = new THREE.Color();

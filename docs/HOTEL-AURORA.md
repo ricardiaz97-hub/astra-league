@@ -10,6 +10,10 @@ Grand 1910 hotel, abandoned in one evening: cream cracked plaster, oxblood and g
 ## Play
 Shoulder camera: corridors >= 4 m wide, ceilings >= 4 m, doors >= 2.5 wide x 3.4 high, nothing hanging or sticking out between 1.2 and 2.2 m within 1.5 m of the main path. Low cover 0.95-1.2 m, high cover >= 2 m, 4-7 m apart, never blocking the whole width. Two ways into every fighting room. Stairs rise <= 0.27 per step (robots walk up 0.34 at most), ramps are fine. Nothing may trap the player.
 
+**Finding the way** (`guide.js`, `fight.js`): one goal on screen at a time ("Pista 1 de 3"), chalk arrows on the floor along the route, and the oil lamps of Batacas beside it. The arrows hide only while a robot that has seen you is close and on the same floor.
+**Dark, not black**: bounce light from each lamp and eyes that adapt (`index.js`), lighter wallpaper and wood (`kit.js`). Do not raise the lamps to fix a dark corner.
+**Around the level** (`around.js`): the hills, streets, houses, trees and fires are instanced, 8 draws in all, about 1-2 ms a frame on the dev laptop.
+
 ## Helpers (read kit.js and ../sewer/kit.js once for signatures; zoneA.js and zoneC.js show them in use)
 K.slab floor · K.hwall wall with openings · K.lid ceiling · K.stairs / K.ramp / K.rail / K.balustrade · K.corinth / K.column · K.lantern / K.lamp / K.light (only next to a drawn fixture) · K.prop(name of the market pack, x,y,z,ry,s,solid): chair chair_red table bench bag carton planter wood_box crate_r crate_y bin_rust utility_box hang_lamp wall_lamp... (names in models/env/urban_mercado.json) · K.plant / K.bush / K.ivyWall · K.cloth (moving curtains, sheets) · K.M.windowAt / awning / neon · K.sign · K.gate(id,...) + S.open(id) · K.hold(x,y,z,{label,secs,r,when,on}) hold T · c.decal(name,x,y,z,w,h,ry,flat) · G.* (archKit) for anything modelled: box with bevel, turn (lathe), tube, arch, slope, face.
 Materials: plaster conc walk pave piedra wood metal rust glass glow cloth ktile terr brick tile tapiz alfombra medallon cuadro (2x2 atlas of four oil paintings: give `uv`). `glow` only for bulbs, flames, screens.

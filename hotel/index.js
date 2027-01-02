@@ -2,6 +2,7 @@
 import * as plan from './plan.js';
 import { makeKit } from './kit.js';
 import { buildSky } from './sky.js';
+import { buildAround } from './around.js';
 import { flood } from '../sewer/check.js';
 import { setup, props } from './fight.js';
 import { guide, marks } from './guide.js';
@@ -9,11 +10,15 @@ import { runFights } from './fights.js';
 import { garrison, rig } from './garrison.js';
 const { ZONES } = plan, IDS = Object.keys(ZONES), q = new URLSearchParams(location.search).get('zone')?.toUpperCase(), only = ZONES[q] ? q : null; // ?zone=C#nivel3 starts in that zone with everything before it open
 const S = { gates: {}, holds: [], zones: {}, kits: {}, flags: {}, marks: {}, light: null, power: 1 };
+const col3 = () => ({ r: 0, g: 0, b: 0, setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; }, multiplyScalar(k) { this.r *= k; this.g *= k; this.b *= k; }, lerp(o, k) { this.r += (o.r - this.r) * k; this.g += (o.g - this.g) * k; this.b += (o.b - this.b) * k; } }), BOUNCE = col3(), HELD = col3();
 export const HOTEL = {
   S, plan, roofs: plan.roofs, ground: plan.ground, places: plan.places, join: plan.join, spawn: ZONES[only || 'A'].spawn,
   light(P) { // last light: a weak violet key from above, shadows that go to plum and black; lamps, the fire below and the neon do the rest
-    P.uKeyCol.value.setRGB(0.33, 0.31, 0.56); const p = S.c?.P.pos; S.in = (S.in ?? 0) + ((p && S.c.underRoof(p.x, p.z) ? 1 : 0) - (S.in ?? 0)) * 0.04; const k = 1 + S.in * 0.8; // indoors the dark side of things gets more light, so rooms and robots still read
-    P.uShadowTint.value.setRGB(0.085 * k, 0.066 * k, 0.125 * k); P.uBounceCol.value.setRGB(0.145 * k, 0.085 * k, 0.085 * k); P.uFill.value = 1; P.uWet.value = 0.18 * (1 - S.in); S.light?.(P);
+    P.uKeyCol.value.setRGB(0.33, 0.31, 0.56); const p = S.c?.P.pos; S.in = (S.in ?? 0) + ((p && S.c.underRoof(p.x, p.z) ? 1 : 0) - (S.in ?? 0)) * 0.04; if (p && !(S.n = ((S.n ?? 0) + 1) % 8)) { // what the lamps around the player give: the shadows take their colour (light bounces off walls), and where there are few the eye opens, as it does in a dark room
+      let L = 0; BOUNCE.setRGB(0, 0, 0); for (const l of S.c.STORY.lamps) { const q = 1 - l.p.distanceTo(p) / (l.r * 1.3); if (q <= 0 || l.p.y < p.y - 2 || l.p.y > p.y + 6) continue; /* not through floors */ const w = q * q * (l.flick && l.fk !== undefined ? l.fk : 1); BOUNCE.r += l.c.r * w; BOUNCE.g += l.c.g * w; BOUNCE.b += l.c.b * w; L += (l.c.r + l.c.g + l.c.b) / 3 * w; }
+      S.lit = Math.min(1, L / 2.2); BOUNCE.multiplyScalar(0.07 / Math.max(1, L)); }
+    HELD.lerp(BOUNCE, 0.06); S.eye = (S.eye ?? 0) + ((1 - (S.lit ?? 1)) - (S.eye ?? 0)) * 0.03; const k = 1.15 + S.in * 1.25 + S.eye * (0.35 + S.in * 1.1); // indoors the dark side of things gets more light, so rooms and robots still read
+    P.uShadowTint.value.setRGB(0.085 * k + HELD.r, 0.066 * k + HELD.g, 0.125 * k + HELD.b); P.uBounceCol.value.setRGB(0.145 * k + HELD.r * 1.6, 0.085 * k + HELD.g * 1.6, 0.085 * k + HELD.b * 1.6); P.uFill.value = 1; P.uWet.value = 0.18 * (1 - S.in); S.light?.(P);
   },
   check() { // walk test over the real colliders
     const skip = new Set(Object.values(S.gates).flat().map((g) => g.col.userData.box)), B = S.c.boxes, pts = { ...Object.fromEntries(Object.entries(ZONES).map(([k, z]) => [k + ' inicio', z.spawn])), ...Object.fromEntries(S.holds.map((h, i) => [`${h.zone} usar ${i} ${h.label}`, [h.p.x, h.p.z, h.p.y]])), ...S.marks }, k = Object.keys(pts), rooms = [[-64, -152, 94, 224, 48]];
@@ -26,7 +31,7 @@ export async function buildHotel(c) {
   scene.background = new THREE.Color(0x0a0710); scene.fog = new THREE.Fog(0x2a1526, 60, 420); hazeMat.uniforms.uHazeC.value.set(0x3a1d38); hazeMat.uniforms.uSkyHaze.value = 0.12; floor.visible = false; // the ground is 1.5 m above the engine's floor
   for (const f of ['radio', 'neon_on', 'power_cut', 'gate']) c.NOX.list.push(`../hotel/${f}.mp3`); // played like any other recording: noxPlay('hotel/radio')
   S.open = (id) => { if (S.flags['gate' + id]) return; S.flags['gate' + id] = true; for (const g of S.gates[id] || []) { c.removeBox(g.col); LSH.dirty = true; c.noxAt('hotel/gate', g.p, 0.9, 30); let t = 0; tasks.push(c.onBeat((dt) => { const k = Math.min(1, (t += dt) / 2.4), e = k * k * (3 - 2 * k); for (const m of g.parts) m.position.y = g.h * 0.97 * e; return k < 1; })); } };
-  buildSky(c);
+  buildSky(c); S.around = buildAround(c);
   const mods = await Promise.all(IDS.map((id) => import(`./zone${id}.js`).catch((e) => { if (!/Failed to fetch|Cannot find/.test(e.message)) console.error('hotel zone ' + id + ':', e); else console.warn('hotel zone ' + id + ' is missing'); return null; })));
   IDS.forEach((id, i) => { if (!mods[i]) return; const K = (S.kits[id] = makeKit(c, S, id, 3000 + i * 131)); try { mods[i].build(K); if (id === 'C') props(K); marks(K, id); rig(K, id); } catch (e) { console.error('hotel zone ' + id + ' build:', e); } K.done(); S.zones[id] = mods[i]; });
   for (const [id, g] of Object.entries(S.gates)) if (only && IDS.indexOf(id) <= IDS.indexOf(only)) for (const p of g) { c.removeBox(p.col); for (const m of p.parts) m.position.y = p.h * 0.97; S.flags['gate' + id] = true; }

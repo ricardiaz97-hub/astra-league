@@ -10,14 +10,15 @@ const fx = makePaintFx({ scene, paper: null }), geo = scene.children[0].geometry
 const run = (dt) => { fx.tick(dt, cam); fx.flush(); }, solids = () => Object.values(fx.solids).reduce((n, s) => n + s.m.count, 0);
 for (const kind of fx.kinds) {
   const of = new THREE.Object3D(); of.position.copy(P); scene.add(of); of.updateMatrixWorld();
-  const far = { column: 16, embers: 24, comet: 8 }[kind] || 5.5; let shown = 0, lit = 0;
+  const far = { column: 16, embers: 24, motes: 12, comet: 8 }[kind] || 5.5; let shown = 0, lit = 0;
   fx.play(kind, P, { dur: 1, to: new THREE.Vector3(5, 1, -2), of, len: 5, k: 1 });
   for (let i = 0; i < 9; i++) {
     run(0.1); const n = geo.drawRange.count, xyz = geo.attributes.position; shown = Math.max(shown, solids()); lit += fx.spill(cam.position, 4).length;
     for (let j = 0; j < n; j++) { v.fromBufferAttribute(xyz, geo.index.array[j]); assert(v.distanceTo(P) < far, `${kind}: a stroke strays to ${v.toArray()}`); }
     for (const s of Object.values(fx.solids)) for (let j = 0; j < s.m.count; j++) { v.fromArray(s.m.instanceMatrix.array, j * 16 + 12); assert(v.distanceTo(P) < far, `${kind}: a solid strays to ${v.toArray()}`); }
   }
-  assert(shown > 0, kind + ' is made of solids'); if (!['lines', 'embers', 'puff', 'column'].includes(kind)) assert(lit, kind + ' throws light');
+  if (kind !== 'tuck') assert(shown > 0, kind + ' is made of solids'); // tuck: two brush marks at the hand, nothing else
+  if (!['lines', 'embers', 'puff', 'column', 'step', 'land', 'roll', 'rise', 'leap', 'tuck', 'curl', 'motes'].includes(kind)) assert(lit, kind + ' throws light');
   run(0); assert.equal(fx.live, 1, kind + ' waits while paused'); run(1); assert.equal(fx.live, 0); assert.equal(geo.drawRange.count + solids(), 0, kind + ' ends clean'); scene.remove(of);
 }
 { const f = fx.play('fire', P, { dur: Infinity }); run(50); assert(f.exists); f.stop(); run(0.1); assert(!f.exists && !fx.live, 'a loop stops when told'); }
@@ -32,4 +33,5 @@ const table = html.match(/\nconst vfx = \{([\s\S]*?)\n\};/)[1], names = new Set(
 for (const f of files) for (const [, n] of read(f).matchAll(/\bvfx\.(\w+)\(/g)) assert(names.has(n), `${f} calls vfx.${n}, which does not exist`);
 for (const [, k] of html.matchAll(/(?:paintFx\.play\(|= fx\(|: fx\(|: cloudFx\()'(\w+)'/g)) assert(fx.kinds.includes(k), 'unknown effect ' + k);
 const used = new Set([...html.matchAll(/(?:paintFx\.play\(|fx\(|cloudFx\()'(\w+)'/g)].map((m) => m[1])); for (const k of fx.kinds) assert(used.has(k), k + ' is drawn but never used');
+{ const far = [], S = fx.solids.smoke; fx.play('puff', P, { dur: 9 }); run(0.9); for (let i = 0; i < S.m.count; i++) far.push(v.fromArray(S.m.instanceMatrix.array, i * 16 + 12).distanceTo(cam.position)); assert(far.length > 3 && far.every((d, i) => !i || d <= far[i - 1] + 1e-4), 'smoke is drawn far to near'); }
 console.log(`all good: ${fx.kinds.length} effects`);
